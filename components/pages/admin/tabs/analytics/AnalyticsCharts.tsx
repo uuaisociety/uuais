@@ -7,6 +7,8 @@ import {
   BarChart,
   Bar,
   Cell,
+  PieChart,
+  Pie,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -26,6 +28,16 @@ export const VIZ = {
   secondary: 'var(--viz-2)',
   muted: 'var(--viz-muted)',
 } as const;
+
+/** Categorical slots in their validated order (see --viz-* in globals.css). */
+export const CATEGORICAL = [
+  'var(--viz-1)',
+  'var(--viz-2)',
+  'var(--viz-3)',
+  'var(--viz-4)',
+  'var(--viz-5)',
+  'var(--viz-6)',
+] as const;
 
 const TICK = {
   fill: 'var(--muted-foreground)',
@@ -498,3 +510,98 @@ export function seriesSummary<T extends { date: string }>(
     ? peakText.replace(/^p/, 'P')
     : `${compact(total)} ${unit} · ${peakText}`;
 }
+
+/**
+ * Part-to-whole donut with its legend as a list: each slice's name, count and
+ * share sit beside its swatch, so no slice is told apart by colour alone.
+ * Give it at most six named slices, largest first, plus an optional folded
+ * rest (`restName`), which is drawn muted. Hovering a slice or a row
+ * highlights both and shows that slice's figures in the centre.
+ */
+export const DonutChart: React.FC<{
+  data: { name: string; value: number }[];
+  restName?: string;
+  /** Under the total in the centre, e.g. "members". */
+  unit: string;
+}> = ({ data, restName, unit }) => {
+  const [active, setActive] = useState<number | null>(null);
+  const total = data.reduce((s, d) => s + d.value, 0);
+  if (total === 0)
+    return (
+      <p className="text-sm text-muted-foreground italic">No answers yet</p>
+    );
+  const colorOf = (d: { name: string }, i: number) =>
+    d.name === restName ? VIZ.muted : CATEGORICAL[i % CATEGORICAL.length];
+  const pct = (v: number) => Math.round((v / total) * 100);
+  const focus = active === null ? null : data[active];
+  return (
+    <div className="grid sm:grid-cols-[13rem_1fr] items-center gap-6">
+      <div className="relative mx-auto h-52 w-52">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={data}
+              dataKey="value"
+              nameKey="name"
+              innerRadius="64%"
+              outerRadius="100%"
+              startAngle={90}
+              endAngle={-270}
+              // The card shows between slices: the 2px gap between fills.
+              stroke="var(--card)"
+              strokeWidth={2}
+              isAnimationActive={false}
+              onMouseEnter={(_, i) => setActive(i)}
+              onMouseLeave={() => setActive(null)}
+            >
+              {data.map((d, i) => (
+                <Cell
+                  key={d.name}
+                  fill={colorOf(d, i)}
+                  fillOpacity={active === null || active === i ? 1 : 0.35}
+                />
+              ))}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+          <span className="text-2xl font-semibold text-foreground tabular-nums">
+            {(focus ? focus.value : total).toLocaleString('en')}
+          </span>
+          <span className="mono-meta text-muted-foreground">
+            {focus ? `${pct(focus.value)}% of ${unit}` : unit}
+          </span>
+        </div>
+      </div>
+      <ul
+        className="space-y-1 min-w-0 max-w-xl"
+        onMouseLeave={() => setActive(null)}
+      >
+        {data.map((d, i) => (
+          <li
+            key={d.name}
+            title={`${d.name}: ${d.value} (${pct(d.value)}%)`}
+            onMouseEnter={() => setActive(i)}
+            className={`flex items-baseline gap-3 rounded px-2 py-1 text-sm transition-colors duration-200 ${
+              active === i ? 'bg-foreground/[0.05]' : ''
+            }`}
+          >
+            <span
+              className="h-2.5 w-2.5 shrink-0 self-center rounded-full"
+              style={{ background: colorOf(d, i) }}
+            />
+            <span className="flex-1 min-w-0 truncate text-foreground/80">
+              {d.name}
+            </span>
+            <span className="font-semibold text-foreground tabular-nums">
+              {d.value.toLocaleString('en')}
+            </span>
+            <span className="w-9 text-right text-xs text-muted-foreground tabular-nums">
+              {pct(d.value)}%
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};

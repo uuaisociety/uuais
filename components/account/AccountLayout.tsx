@@ -42,7 +42,7 @@ export type FieldDef = {
   key: FieldKey;
   label: string;
   hint?: string;
-  kind: 'text' | 'url' | 'year' | 'select' | 'textarea' | 'heard';
+  kind: 'text' | 'url' | 'year' | 'select' | 'textarea' | 'heard' | 'programme';
   /** Matches the Firestore rules' caps where they exist. */
   max?: number;
   options?: [string, string][];
@@ -83,9 +83,8 @@ export const ABOUT: FieldDef[] = [
   {
     key: 'program',
     label: 'Programme',
-    kind: 'text',
-    max: 150,
-    placeholder: 'e.g. Computer Science',
+    kind: 'programme',
+    placeholder: 'Type to search your programme',
   },
   {
     key: 'expectedGraduationYear',

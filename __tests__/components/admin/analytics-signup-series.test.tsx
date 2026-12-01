@@ -103,6 +103,8 @@ describe('Members analytics: signup charts', () => {
     referrers: [],
     gender: {},
     studentStatus: {},
+    programmes: {},
+    unlistedProgrammes: 0,
     monthlySignups: [],
     dailySignups: daily,
   } satisfies MemberAnalytics;

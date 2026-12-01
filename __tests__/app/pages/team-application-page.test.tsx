@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import TeamApplicationPage from '@/components/pages/TeamApplicationPage';
 import { defaultAppState } from '@/__tests__/helpers/fixtures';
-import { UU_PROGRAMMES } from '@/components/pages/apply/sampleData';
+import { UU_PROGRAMMES } from '@/lib/uu-programmes';
 import type { ApplicationCampaign } from '@/types';
 
 const mockUseApp = jest.fn();

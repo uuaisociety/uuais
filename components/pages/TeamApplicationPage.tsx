@@ -64,11 +64,8 @@ import { useCollectionData } from '@/lib/firestore/useCollectionData';
 import { getTeamApplicationByUid } from '@/lib/firestore/teamApplications';
 import { MAX_ROLE_RANKING } from '@/lib/constants';
 import { ApplicationCampaign, CampaignQuestion, CampaignRole } from '@/types';
-import {
-  UU_PROGRAMMES,
-  AREAS_OF_INTEREST,
-  MOTIVATION_MAX_CHARS,
-} from './apply/sampleData';
+import { AREAS_OF_INTEREST, MOTIVATION_MAX_CHARS } from './apply/sampleData';
+import { UU_PROGRAMMES } from '@/lib/uu-programmes';
 
 const TEAM_ICONS: Record<
   string,

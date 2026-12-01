@@ -1,6 +1,7 @@
 import { collection, getCountFromServer } from 'firebase/firestore';
 import { db } from '@/lib/firebase-client';
 import { rankReferrers, type ReferrerCount } from '@/lib/referrals';
+import { matchProgramme } from '@/lib/uu-programmes';
 import { listUsers } from './users';
 
 export interface MemberAnalytics {
@@ -20,6 +21,13 @@ export interface MemberAnalytics {
   referrers: ReferrerCount[];
   gender: Record<string, number>;
   studentStatus: Record<string, number>;
+  /**
+   * Members per listed programme. Free text typed before the list existed is
+   * counted under the programme it unambiguously names (see matchProgramme).
+   */
+  programmes: Record<string, number>;
+  /** Members whose programme is free text that names no listed programme. */
+  unlistedProgrammes: number;
   monthlySignups: { month: string; count: number }[];
   /** Signups per local calendar day ("2026-11-23"), oldest first. */
   dailySignups: { date: string; count: number }[];
@@ -50,6 +58,8 @@ export async function getMemberAnalytics(): Promise<MemberAnalytics> {
   const heardOfUs: Record<string, number> = {};
   const gender: Record<string, number> = {};
   const studentStatus: Record<string, number> = {};
+  const programmes: Record<string, number> = {};
+  let unlistedProgrammes = 0;
   const monthlyMap: Record<string, number> = {};
   const dailyMap: Record<string, number> = {};
 
@@ -68,6 +78,12 @@ export async function getMemberAnalytics(): Promise<MemberAnalytics> {
 
     const ss = u.studentStatus?.trim();
     if (ss) studentStatus[ss] = (studentStatus[ss] ?? 0) + 1;
+
+    if (u.program?.trim()) {
+      const hit = matchProgramme(u.program)?.programme;
+      if (hit) programmes[hit] = (programmes[hit] ?? 0) + 1;
+      else unlistedProgrammes++;
+    }
 
     if (u.createdAt) {
       const key = getMonthKey(u.createdAt);
@@ -98,6 +114,8 @@ export async function getMemberAnalytics(): Promise<MemberAnalytics> {
     referrers,
     gender,
     studentStatus,
+    programmes,
+    unlistedProgrammes,
     monthlySignups,
     dailySignups,
   };

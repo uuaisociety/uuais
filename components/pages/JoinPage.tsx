@@ -8,6 +8,8 @@ import { GithubIcon, GoogleIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { FieldGroup, InputBase, SelectBase } from '@/components/ui/Form';
+import SearchableSelect from '@/components/ui/SearchableSelect';
+import { UU_PROGRAMMES } from '@/lib/uu-programmes';
 import { useNotify } from '@/components/ui/Notifications';
 import { DiscordCta } from '@/components/common/DiscordCta';
 import EmailLinkSignIn from '@/components/auth/EmailLinkSignIn';
@@ -492,12 +494,13 @@ const JoinPage: React.FC = () => {
                     label={JOIN_LABELS.program[0]}
                     requiredHint={JOIN_LABELS.program[1]}
                   >
-                    <InputBase
-                      // The Firestore rules cap this at 150 characters.
-                      maxLength={150}
-                      placeholder="e.g. Computer Science"
+                    <SearchableSelect
+                      strict
+                      options={UU_PROGRAMMES}
+                      placeholder="Type to search your programme"
+                      ariaLabel="Programmes"
                       value={draft.program}
-                      onChange={(e) => update({ program: e.target.value })}
+                      onChange={(program) => update({ program })}
                     />
                   </FieldGroup>
                 )}

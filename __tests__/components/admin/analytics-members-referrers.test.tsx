@@ -17,6 +17,8 @@ const analytics = (
   referrers,
   gender: {},
   studentStatus: {},
+  programmes: {},
+  unlistedProgrammes: 0,
   monthlySignups: [],
   dailySignups: [],
 });
