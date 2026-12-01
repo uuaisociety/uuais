@@ -39,14 +39,15 @@ describe('planProgrammeMigration', () => {
     });
   });
 
-  it('applies overrides case-insensitively, and null leaves a value alone', () => {
+  it('applies overrides case-insensitively, and null leaves a value unplaced', () => {
     const plan = planProgrammeMigration(users, {
       'COMPUTER SCIENCE': 'BSc in Computer Science',
       'teknisk fysik': null,
       // An override beats the matcher.
       Economics: 'BSc in Business and Economics',
     });
-    expect(plan.unmatched.size).toBe(0);
+    // Left alone, and still reported as not placed.
+    expect(Object.fromEntries(plan.unmatched)).toEqual({ 'Teknisk fysik': 1 });
     expect(
       plan.changes
         .filter((c) => c.how === 'override')

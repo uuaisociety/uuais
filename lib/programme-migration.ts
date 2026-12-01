@@ -70,13 +70,13 @@ export function planProgrammeMigration(
       continue;
     }
     const key = overrideKey(program);
-    if (byKey.has(key)) {
-      const to = byKey.get(key);
-      if (to) changes.push({ uid, from: program, to, how: 'override' });
-      // null: reviewed and deliberately left for the member.
+    const to = byKey.get(key);
+    if (to) {
+      changes.push({ uid, from: program, to, how: 'override' });
       continue;
     }
-    const hit = matchProgramme(program);
+    // A null override is left for the member, so it is still reported as unplaced.
+    const hit = byKey.has(key) ? null : matchProgramme(program);
     if (hit)
       changes.push({ uid, from: program, to: hit.programme, how: hit.how });
     else {
