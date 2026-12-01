@@ -19,6 +19,7 @@
     "add:partner": "ts-node tools/partnerAccess.ts add",
     "remove:partner": "ts-node tools/partnerAccess.ts remove",
     "recaptcha:email": "ts-node tools/emailLinkRecaptcha.ts",
+    "migrate:programmes": "ts-node -O '{\"module\":\"commonjs\",\"moduleResolution\":\"node\"}' tools/migrateProgrammes.ts",
     "test": "jest --silent",
     "test:watch": "jest --watch",
     "test:coverage": "jest --config jest.config.ts --coverage",

@@ -183,7 +183,7 @@ const member: Record<string, unknown> = {
   name: 'Alex Doe',
   displayName: 'Alex',
   studentStatus: 'student',
-  program: 'Computer Science',
+  program: 'MSc in Computer Science',
   linkedin: 'https://linkedin.com/in/alex',
   newsletter: true,
   partnerContactOptIn: false,
@@ -393,7 +393,7 @@ describe('profile rows', () => {
     signIn();
     await renderPage();
     expect(screen.getByText('Alex Doe')).toBeInTheDocument();
-    expect(screen.getByText('Computer Science')).toBeInTheDocument();
+    expect(screen.getByText('MSc in Computer Science')).toBeInTheDocument();
     expect(screen.getAllByText('Not set').length).toBeGreaterThan(3);
     expect(screen.queryByText('Uppsala')).not.toBeInTheDocument();
     expect(
@@ -482,15 +482,31 @@ describe('profile rows', () => {
     expect(screen.getByLabelText('Bio')).toHaveValue('Hi');
   });
 
+  it('asks a member with a programme typed before the list to pick one', async () => {
+    signIn(mockUser, { ...member, program: 'Comp sci' });
+    await renderPage();
+    expect(screen.getByText('Comp sci')).toBeInTheDocument();
+    expect(
+      screen.getByText('Not on our programme list. Edit to pick yours.'),
+    ).toBeInTheDocument();
+    // The meter counts it as missing.
+    expect(
+      screen.getByRole('meter', { name: 'Profile completeness' }),
+    ).toHaveAttribute('aria-valuenow', '4');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit programme' }));
+    const picker = screen.getByRole('combobox', { name: 'Programme' });
+    // The search starts empty rather than on the unlisted text.
+    expect(picker).toHaveValue('');
+    fireEvent.change(picker, { target: { value: 'data science – machine' } });
+    fireEvent.keyDown(picker, { key: 'Enter' });
+    expect(picker).toHaveValue(
+      'MSc in Data Science – Machine Learning and Statistics',
+    );
+  });
+
   it('limits fields to what the Firestore rules accept', async () => {
     signIn();
     await renderPage();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit programme' }));
-    expect(screen.getByLabelText('Programme')).toHaveAttribute(
-      'maxLength',
-      '150',
-    );
-    fireEvent.keyDown(screen.getByLabelText('Programme'), { key: 'Escape' });
     fireEvent.click(
       screen.getByRole('button', { name: 'Add expected graduation' }),
     );

@@ -37,6 +37,10 @@
 # misc
 /tmp/
 
+# programme migration: member data, kept local (tools/migrateProgrammes.ts)
+/tools/backups/
+/tools/programme-overrides.json
+
 # browser-use virtual environment
 .venv-browser-use/
 .DS_Store

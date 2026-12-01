@@ -289,9 +289,11 @@ describe('JoinPage', () => {
     it('creates the profile, publishes it and lands on the welcome view', async () => {
       signedIn();
       render(<JoinPage />);
-      fireEvent.change(screen.getByRole('textbox', { name: /Programme/ }), {
-        target: { value: 'Computer Science' },
+      const programme = screen.getByRole('combobox', { name: /Programme/ });
+      fireEvent.change(programme, {
+        target: { value: 'msc in computer science' },
       });
+      fireEvent.blur(programme);
       fireEvent.click(screen.getByRole('checkbox', { name: /newsletter/ }));
       fillAndSubmit();
       await waitFor(() =>
@@ -302,7 +304,7 @@ describe('JoinPage', () => {
             displayName: 'Alex Doe',
             email: 'alex@student.uu.se',
             studentStatus: 'student',
-            program: 'Computer Science',
+            program: 'MSc in Computer Science',
             newsletter: true,
             isMember: true,
             privacyAcceptedAt: expect.any(String),
@@ -518,12 +520,13 @@ describe('JoinPage', () => {
       );
     });
 
-    it('limits the programme to what the Firestore rules accept', () => {
+    it('only takes a programme from the list', () => {
       signedIn();
       render(<JoinPage />);
-      expect(
-        screen.getByRole('textbox', { name: /Programme/ }),
-      ).toHaveAttribute('maxLength', '150');
+      const programme = screen.getByRole('combobox', { name: /Programme/ });
+      fireEvent.change(programme, { target: { value: 'Made-up studies' } });
+      fireEvent.blur(programme);
+      expect(programme).toHaveValue('');
     });
   });
 
@@ -568,7 +571,7 @@ describe('JoinPage', () => {
         profile: {
           id: 'u1',
           name: 'Alex Old',
-          program: 'Physics',
+          program: 'BSc in Physics – Physics',
           isMember: true,
         },
       });
@@ -576,8 +579,8 @@ describe('JoinPage', () => {
       expect(screen.getByRole('textbox', { name: /Your name/ })).toHaveValue(
         'Alex Old',
       );
-      expect(screen.getByRole('textbox', { name: /Programme/ })).toHaveValue(
-        'Physics',
+      expect(screen.getByRole('combobox', { name: /Programme/ })).toHaveValue(
+        'BSc in Physics – Physics',
       );
     });
 

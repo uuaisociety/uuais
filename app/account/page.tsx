@@ -33,6 +33,8 @@ import {
 import type { EventRegistration } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { InputBase, SelectBase, TextareaBase } from '@/components/ui/Form';
+import SearchableSelect from '@/components/ui/SearchableSelect';
+import { UU_PROGRAMMES, isListedProgramme } from '@/lib/uu-programmes';
 import { useNotify } from '@/components/ui/Notifications';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import LoginModal from '@/components/ui/LoginModal';
@@ -129,7 +131,12 @@ const completeness = (p: Partial<UserProfile>, hasCv: boolean) => {
     ['name', !isEmpty(p.name)],
     ['display name', !isEmpty(p.displayName)],
     ['student status', !isEmpty(p.studentStatus)],
-    ['programme', p.studentStatus !== 'student' || !isEmpty(p.program)],
+    // A programme typed before the list existed counts as missing, so the
+    // meter's "finish your profile" leads the member to pick it from the list.
+    [
+      'programme',
+      p.studentStatus !== 'student' || isListedProgramme(p.program),
+    ],
     ['graduation year', !isEmpty(p.expectedGraduationYear)],
     ['bio', !isEmpty(p.bio)],
     ['LinkedIn', !isEmpty(p.linkedin)],
@@ -665,6 +672,15 @@ export default function AccountPage() {
     }
     if (f.kind === 'select')
       return f.options?.find(([k]) => k === v)?.[1] ?? String(v);
+    if (f.kind === 'programme' && !isListedProgramme(String(v)))
+      return (
+        <span>
+          {String(v)}
+          <span className="block text-sm font-normal text-muted-foreground">
+            Not on our programme list. Edit to pick yours.
+          </span>
+        </span>
+      );
     if (f.kind === 'url' && /^https?:\/\//i.test(String(v)))
       return (
         <a
@@ -719,6 +735,18 @@ export default function AccountPage() {
               {String(draft[f.key] ?? '').length} / {f.max}
             </p>
           </>
+        );
+      case 'programme':
+        return (
+          <SearchableSelect
+            {...common}
+            strict
+            options={UU_PROGRAMMES}
+            placeholder={f.placeholder}
+            ariaLabel="Programmes"
+            value={(draft[f.key] as string) ?? ''}
+            onChange={(v) => set({ [f.key]: v })}
+          />
         );
       case 'year':
         return (

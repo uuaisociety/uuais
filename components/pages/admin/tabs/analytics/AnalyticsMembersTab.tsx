@@ -16,6 +16,7 @@ import {
 import {
   ChartCard,
   ColumnChart,
+  DonutChart,
   Legend,
   RankedBars,
   TimeAreaChart,
@@ -67,6 +68,19 @@ const answered = (m: Record<string, number>) =>
 
 const plural = (n: number, word: string) =>
   `${n.toLocaleString('en')} ${word}${n === 1 ? '' : 's'}`;
+
+// The list itself has an "Other" programme, so the folded tail is named apart.
+const REST = 'All other programmes';
+
+/** Up to six slices: all of them when they fit, else the top five and the rest. */
+const programmeSlices = (counts: Record<string, number>) => {
+  const sorted = Object.entries(counts)
+    .sort(([a, x], [b, y]) => y - x || a.localeCompare(b))
+    .map(([name, value]) => ({ name, value }));
+  if (sorted.length <= 6) return sorted;
+  const rest = sorted.slice(5).reduce((s, d) => s + d.value, 0);
+  return [...sorted.slice(0, 5), { name: REST, value: rest }];
+};
 
 const MembersTab: React.FC<Props> = ({ memberAnalytics, events }) => {
   // A preset, or a range dragged out on a chart (inclusive "YYYY-MM-DD").
@@ -157,6 +171,12 @@ const MembersTab: React.FC<Props> = ({ memberAnalytics, events }) => {
       ...Object.entries(memberAnalytics.studentStatus)
         .sort(([, a], [, b]) => b - a)
         .map(([k, v]) => [k, String(v)]),
+      [],
+      ['Programme', 'Count'],
+      ...Object.entries(memberAnalytics.programmes)
+        .sort(([, a], [, b]) => b - a)
+        .map(([k, v]) => [k, String(v)]),
+      ['(not on the list)', String(memberAnalytics.unlistedProgrammes)],
       [],
       ['Month', 'Signups'],
       ...memberAnalytics.monthlySignups.map((m) => [m.month, String(m.count)]),
@@ -285,6 +305,37 @@ const MembersTab: React.FC<Props> = ({ memberAnalytics, events }) => {
                 eventPeriods.has(r.period) ? VIZ.primary : VIZ.muted
               }
             />
+          </ChartCard>
+          <ChartCard
+            className="md:col-span-2"
+            title="Programmes"
+            summary={`${answered(memberAnalytics.programmes)} · ${plural(
+              Object.keys(memberAnalytics.programmes).length,
+              'programme',
+            )}${
+              memberAnalytics.unlistedProgrammes
+                ? ` · ${memberAnalytics.unlistedProgrammes.toLocaleString('en')} not on the list`
+                : ''
+            }`}
+          >
+            <DonutChart
+              data={programmeSlices(memberAnalytics.programmes)}
+              restName={REST}
+              unit="members"
+            />
+            {Object.keys(memberAnalytics.programmes).length > 6 && (
+              <details className="mt-5">
+                <summary className="cursor-pointer text-sm text-primary hover:underline w-fit">
+                  Show all {Object.keys(memberAnalytics.programmes).length}{' '}
+                  programmes
+                </summary>
+                <div className="mt-4">
+                  <RankedBars
+                    data={rankWithOther(memberAnalytics.programmes, Infinity)}
+                  />
+                </div>
+              </details>
+            )}
           </ChartCard>
           <ChartCard
             title="How members heard of us"
