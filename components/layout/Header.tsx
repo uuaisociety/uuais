@@ -18,7 +18,7 @@ import { APPLY_STATE_KEY } from '@/lib/pre-paint-script';
 // in the mobile list, where a vertical menu has room for it.
 const navigation = [
   { name: 'Events', href: '/events' },
-  { name: 'Blog', href: '/blog', badge: 'Beta' },
+  //{ name: 'Blog', href: '/blog', badge: 'Beta' },
   { name: 'About', href: '/about' },
   ...(PARTNERS_PAGE_PUBLIC ? [{ name: 'Partners', href: '/partners' }] : []),
 ];

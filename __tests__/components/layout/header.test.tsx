@@ -74,10 +74,9 @@ describe('Header', () => {
     it('renders the top-level links in desktop and mobile nav', () => {
       render(<Header />);
       expect(screen.getAllByText('Events').length).toBe(2);
-      expect(screen.getAllByText('Blog').length).toBe(2);
       expect(screen.getAllByText('About').length).toBe(2);
-      // Hidden until the Partners page launches (see partners-flag.test.tsx).
-      expect(screen.queryByText('Partners')).not.toBeInTheDocument();
+      // Blog was taken out of the nav; the /blog page itself still exists.
+      expect(screen.queryByText('Blog')).not.toBeInTheDocument();
     });
 
     it('keeps Home in the mobile menu only — the wordmark covers it on desktop', () => {
@@ -97,16 +96,6 @@ describe('Header', () => {
       expect(
         screen.getAllByRole('link', { name: 'Job board' })[0],
       ).toHaveAttribute('href', '/careers');
-    });
-
-    it('marks the Blog link with a Beta badge', () => {
-      render(<Header />);
-      const blogLinks = screen.getAllByRole('link', { name: /Blog/i });
-      expect(blogLinks.length).toBe(2);
-      blogLinks.forEach((link) => {
-        expect(link).toHaveAttribute('href', '/blog');
-        expect(link.textContent).toContain('Beta');
-      });
     });
 
     it('marks the programme map with a Beta badge', () => {

@@ -19,7 +19,7 @@ const PUBLIC_ROUTES: Array<{ path: string; title: RegExp }> = [
 // Desktop nav labels from components/layout/Header.tsx. The wordmark links home,
 // and member destinations (showcase, jobs) live in the Community dropdown.
 // Contact merged into /about, so it no longer has a nav slot of its own.
-const NAV_LINKS = ['UU AI Society', 'Events', 'Blog', 'About'];
+const NAV_LINKS = ['UU AI Society', 'Events', 'About'];
 const COMMUNITY_LINKS = ['Member Showcase', 'Job board'];
 
 for (const route of PUBLIC_ROUTES) {
@@ -49,7 +49,9 @@ for (const route of PUBLIC_ROUTES) {
 }
 
 // Contact merged into /about, so the old route must keep working for old links.
-test('redirects /contact to the contact section of /about', async ({ page }) => {
+test('redirects /contact to the contact section of /about', async ({
+  page,
+}) => {
   await page.goto('/contact', { waitUntil: 'load' });
   await expect(page).toHaveURL(/\/about#contact$/);
   // toBeVisible passes anywhere on the page; the fragment must actually land here.
