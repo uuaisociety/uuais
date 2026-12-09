@@ -13,7 +13,6 @@ import campus from '@/public/images/campus.png';
 import type { Event } from '@/types';
 import type { EventArchiveCategory } from '@/contexts/useEventArchive';
 import { EVENT_PAGE_SIZE as PAST_EVENTS_PAGE_SIZE } from '@/lib/event-pagination';
-import { CODEX_AMBASSADOR_INTERVIEW_PUBLISH_AT } from '@/lib/content-publication';
 import {
   categoryOptions,
   EVENT_CARD,
@@ -25,7 +24,6 @@ import {
   EventCardSkeletons,
   EventsHero,
   EventsToolbar,
-  InterviewLink,
 } from '@/components/events/EventsLayout';
 
 const EventsPage: React.FC = () => {
@@ -37,29 +35,6 @@ const EventsPage: React.FC = () => {
   const [visiblePastCount, setVisiblePastCount] = useState(
     PAST_EVENTS_PAGE_SIZE,
   );
-  const [interviewPublished, setInterviewPublished] = useState(false);
-
-  useEffect(() => {
-    let timeoutId: number | undefined;
-    const updatePublicationState = () => {
-      const delay =
-        CODEX_AMBASSADOR_INTERVIEW_PUBLISH_AT.getTime() - Date.now();
-      if (delay <= 0) {
-        setInterviewPublished(true);
-        return;
-      }
-
-      timeoutId = window.setTimeout(
-        updatePublicationState,
-        Math.min(delay, 2_147_483_647),
-      );
-    };
-
-    updatePublicationState();
-    return () => {
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
-    };
-  }, []);
 
   useEffect(() => {
     updatePageMeta(
@@ -221,8 +196,6 @@ const EventsPage: React.FC = () => {
               : null
           }
         />
-
-        {interviewPublished && <InterviewLink />}
 
         {/* Events Grid */}
         {!searching && !state.eventsLoaded && activeTab === 'upcoming' ? (

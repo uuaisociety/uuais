@@ -6,13 +6,11 @@
 // the page.
 
 import React from 'react';
-import Link from 'next/link';
 import { Calendar, MapPin } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Card, CardContent } from '@/components/ui/Card';
 import HeroSplash from '@/components/HeroSplash';
-import { isCodexAmbassadorInterviewPublished } from '@/lib/content-publication';
 import {
   SkeletonBox,
   SkeletonRegion,
@@ -118,18 +116,6 @@ export const EventsToolbar: React.FC<{
   </div>
 );
 
-export const InterviewLink = () => (
-  <p className="mt-5 text-sm text-muted-foreground">
-    From the community:{' '}
-    <Link
-      href="/events/codex-ambassador-interview"
-      className="text-foreground underline underline-offset-4 decoration-foreground/30 hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-    >
-      a conversation with the Codex Ambassador
-    </Link>
-  </p>
-);
-
 export const EVENT_GRID = 'grid md:grid-cols-2 lg:grid-cols-3 gap-5 pt-10';
 export const EVENT_CARD = 'h-full flex flex-col overflow-hidden';
 export const EVENT_TITLE =
@@ -194,7 +180,6 @@ export const EventsSkeleton = () => (
           }
         />
       </div>
-      {isCodexAmbassadorInterviewPublished() && <InterviewLink />}
       <div aria-hidden className={EVENT_GRID}>
         <EventCardSkeleton />
         <EventCardSkeleton />
