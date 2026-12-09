@@ -53,7 +53,7 @@ describe('cached public server data', () => {
     else process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = oldProject;
   });
 
-  it('configures a 15-minute seed cache and day-long team caches an admin edit can clear', async () => {
+  it('configures an hour-long seed cache and day-long team caches an admin edit can clear', async () => {
     mockSeed.mockResolvedValue({
       events: [],
       jobs: [],
@@ -70,7 +70,7 @@ describe('cached public server data', () => {
     await getCachedPublicSeed();
     await getCachedPublicTeamDirectory();
     expect(mockCacheConfigs.map((config) => config.options.revalidate)).toEqual(
-      [900, 86400, 86400],
+      [3600, 86400, 86400],
     );
     expect(mockCacheConfigs.map((config) => config.options.tags)).toEqual([
       undefined,

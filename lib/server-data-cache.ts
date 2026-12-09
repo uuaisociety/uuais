@@ -21,8 +21,10 @@ const CACHE_SECONDS = 24 * 60 * 60;
 export const TEAM_DIRECTORY_TAG = 'team-directory';
 /** The pages that render the seed take this revalidate. Live Firestore listeners replace
  *  the seed seconds after load, so it only has to be fresh enough for crawlers and the
- *  first paint, and every refresh re-runs the events, jobs and FAQ queries. */
-const SEED_CACHE_SECONDS = 15 * 60;
+ *  first paint, and every refresh re-runs the events, jobs and FAQ queries. Each refresh
+ *  also rewrites four ISR pages, and at 15 minutes that alone could use up Vercel Hobby's
+ *  monthly ISR write allowance. */
+const SEED_CACHE_SECONDS = 60 * 60;
 const EMPTY_TEAM_COUNTS = {
   board: 0,
   development: 0,
