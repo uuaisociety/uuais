@@ -131,7 +131,10 @@
     "hono": "^4.13.7",
     "qs": "^6.16.0",
     "@grpc/grpc-js": "^1.14.6",
-    "test-exclude": "^8.0.0"
+    "test-exclude": "^8.0.0",
+    "isomorphic-dompurify": {
+      "jsdom": "^26.1.0"
+    }
   },
   "allowScripts": {
     "@firebase/util": true,
