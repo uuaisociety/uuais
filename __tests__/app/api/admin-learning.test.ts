@@ -39,6 +39,15 @@ describe('/api/admin/learning/*', () => {
     expect(mockFetch).toHaveBeenCalledWith('stats?granularity=week', { method: 'GET', idToken: 'id-token', body: undefined });
   });
 
+  it('allows feedback reads with pagination and blocks writes', async () => {
+    mockAuth.mockResolvedValue(admin(false));
+    const { GET, POST } = await import('@/app/api/admin/learning/[...path]/route');
+    expect((await GET(req('GET', 'feedback?before=42&limit=5'), ctx('feedback'))).status).toBe(200);
+    expect(mockFetch).toHaveBeenCalledWith('feedback?before=42&limit=5', { method: 'GET', idToken: 'id-token', body: undefined });
+    expect((await POST(req('POST', 'feedback', {}), ctx('feedback'))).status).toBe(405);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
   it('allows writes only for super admins', async () => {
     const { PUT, POST } = await import('@/app/api/admin/learning/[...path]/route');
     mockAuth.mockResolvedValue(admin(false));

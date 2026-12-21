@@ -17,6 +17,7 @@ const ROUTES: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^terms$/, methods: ['POST'] },
   { pattern: /^students\/[A-Za-z0-9_-]{1,128}\/quota$/, methods: ['GET', 'PUT', 'DELETE'] },
   { pattern: /^stats$/, methods: ['GET'] },
+  { pattern: /^feedback$/, methods: ['GET'] },
   { pattern: /^audit$/, methods: ['GET'] },
   { pattern: /^health$/, methods: ['GET'] },
 ];
