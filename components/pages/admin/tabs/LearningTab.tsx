@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { Loader2, RefreshCw, Save, Power } from 'lucide-react';
 import { useAdmin } from '@/hooks/useAdmin';
+import { reauthenticateWithPopup } from 'firebase/auth';
+import { auth, githubProvider, googleProvider, microsoftProvider, refreshSessionCookie } from '@/lib/firebase-client';
 
 type Effort = 'minimal' | 'low' | 'medium' | 'high';
 type ModelSlot = { id: string; effort?: Effort; fallback?: string };
@@ -40,9 +42,22 @@ const pct = (n: number | null | undefined) => (n == null ? '—' : `${Math.round
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api/admin/learning/${path}`, { cache: 'no-store', ...init, headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) } });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((body as { error?: string }).error ?? `Request failed (${res.status})`);
+  if (!res.ok) {
+    const code = (body as { error?: string }).error;
+    if (code === 'reauth_required') throw new ReauthRequired();
+    throw new Error(code ?? `Request failed (${res.status})`);
+  }
   return body as T;
 }
+
+/** The gateway refuses setting changes unless the admin signed in within the last 15 minutes. */
+class ReauthRequired extends Error {
+  constructor() {
+    super('reauth_required');
+  }
+}
+
+const POPUP_PROVIDERS = { 'google.com': googleProvider, 'github.com': githubProvider, 'microsoft.com': microsoftProvider } as const;
 
 const Stat: React.FC<{ label: string; value: string; hint?: string }> = ({ label, value, hint }) => (
   <div className="rounded-lg border border-border px-4 py-3">
@@ -89,6 +104,30 @@ const LearningTab: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [needsReauth, setNeedsReauth] = useState(false);
+
+  const failed = (e: unknown, fallback: string) => {
+    if (e instanceof ReauthRequired) setNeedsReauth(true);
+    else setError(e instanceof Error ? e.message : fallback);
+  };
+
+  const reauth = async () => {
+    const user = auth.currentUser;
+    const provider = user?.providerData.map((p) => POPUP_PROVIDERS[p.providerId as keyof typeof POPUP_PROVIDERS]).find(Boolean);
+    if (!user || !provider) {
+      setError('Sign out and sign in again, then retry the change.');
+      setNeedsReauth(false);
+      return;
+    }
+    try {
+      await reauthenticateWithPopup(user, provider);
+      await refreshSessionCookie();
+      setNeedsReauth(false);
+      setMessage('Signed in again. Make the change once more.');
+    } catch {
+      setError('Sign-in was not completed.');
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -136,7 +175,7 @@ const LearningTab: React.FC = () => {
       setDraft(r.policy);
       setMessage(r.cachesReset ? 'Saved. Prompt caches will warm up again over the next turns.' : 'Saved.');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save');
+      failed(e, 'Could not save');
     } finally {
       setSaving(false);
     }
@@ -150,7 +189,7 @@ const LearningTab: React.FC = () => {
       await api('kill-switch', { method: 'POST', body: JSON.stringify({ enabled: next }) });
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not change the kill switch');
+      failed(e, 'Could not change the kill switch');
     }
   };
 
@@ -182,6 +221,12 @@ const LearningTab: React.FC = () => {
       </div>
 
       {error && <p role="alert" className="rounded-md border border-primary/40 px-3 py-2 text-sm text-foreground">{error}</p>}
+      {needsReauth && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/40 px-3 py-2 text-sm text-foreground">
+          <span>Changing these settings needs a sign-in from the last 15 minutes.</span>
+          <Button variant="outline" onClick={() => void reauth()}>Sign in again</Button>
+        </div>
+      )}
       {policy?.killSwitch && <p role="status" className="rounded-md border border-primary/40 px-3 py-2 text-sm text-foreground">AI is paused for every student (kill switch on).</p>}
 
       {stats && (
