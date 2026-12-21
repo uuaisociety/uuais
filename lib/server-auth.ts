@@ -60,6 +60,24 @@ export async function requireAuth(req: NextRequest): Promise<AuthResult> {
   return resolveSession(req);
 }
 
+/** Like requireAdmin, but also returns the raw ID token so it can be forwarded to
+ *  a service that re-verifies it (the Learning System gateway). */
+export async function requireAdminWithIdToken(
+  req: NextRequest,
+): Promise<{ ok: true; session: ServerSession; idToken: string } | { ok: false; reason: AuthFailureReason }> {
+  try {
+    const tokens = await getTokens(req.cookies, authConfig);
+    if (!tokens) return { ok: false, reason: 'no-auth' };
+    const session = toSession(tokens.decodedToken);
+    if (!session) return { ok: false, reason: 'invalid-token' };
+    if (!session.isAdmin) return { ok: false, reason: 'not-admin' };
+    return { ok: true, session, idToken: tokens.token };
+  } catch (err) {
+    console.warn('getTokens failed', err);
+    return { ok: false, reason: 'invalid-token' };
+  }
+}
+
 export async function requireAdmin(req: NextRequest): Promise<AuthResult> {
   const result = await resolveSession(req);
   if (result.ok && !result.session.isAdmin)

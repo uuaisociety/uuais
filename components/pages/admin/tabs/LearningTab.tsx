@@ -1,0 +1,256 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Card, CardContent } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
+import { Loader2, RefreshCw, Save, Power } from 'lucide-react';
+import { useAdmin } from '@/hooks/useAdmin';
+
+type Effort = 'minimal' | 'low' | 'medium' | 'high';
+type ModelSlot = { id: string; effort?: Effort; fallback?: string };
+type Policy = {
+  version: number;
+  updatedAt: string;
+  models: { tutor: ModelSlot; side: ModelSlot; background: ModelSlot; vision: ModelSlot; safety: ModelSlot & { mode?: string } };
+  allowlist: string[];
+  killSwitch: boolean;
+  termsVersion: string;
+  [key: string]: unknown;
+};
+type Active = { kind: string; source: string; period: string; users: number | null };
+type CostPoint = { period: string; model: string; role: string; keySource: string; calls: number | null; costUsd: number | null };
+type Stats = {
+  suppressedTotals: boolean;
+  kAnonymity: number;
+  budget: { monthlyUsd: number; monthToDateUsd: number; usedPct: number | null; forecastMonthUsd: number | null };
+  activeUsers: Active[];
+  signups: { period: string; n: number | null }[];
+  cost: { series: CostPoint[]; totalUsd: number | null; perSessionUsd: number | null; perActiveStudentDayUsd: number | null } | null;
+  cache: { hitRate: number | null } | null;
+  latency: { p50Ms?: number | null; p95Ms?: number | null; ttftP50Ms?: number | null } | null;
+  rates: { errorRate: number | null; fallbackRate: number | null; quotaRate: number | null } | null;
+  usage: { calls: number | null; tutorCalls: number | null; chatsWithAiCalls: number | null } | null;
+};
+
+const EFFORTS: Effort[] = ['minimal', 'low', 'medium', 'high'];
+const usd = (n: number | null | undefined) => (n == null ? '—' : `$${n < 10 ? n.toFixed(2) : Math.round(n)}`);
+const pct = (n: number | null | undefined) => (n == null ? '—' : `${Math.round(n * 100)}%`);
+
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`/api/admin/learning/${path}`, { cache: 'no-store', ...init, headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((body as { error?: string }).error ?? `Request failed (${res.status})`);
+  return body as T;
+}
+
+const Stat: React.FC<{ label: string; value: string; hint?: string }> = ({ label, value, hint }) => (
+  <div className="rounded-lg border border-border px-4 py-3">
+    <div className="mono-meta text-muted-foreground">{label}</div>
+    <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-foreground">{value}</div>
+    {hint && <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div>}
+  </div>
+);
+
+/** Cost per period as bars; the tallest bar sets the scale. */
+const CostBars: React.FC<{ series: CostPoint[] }> = ({ series }) => {
+  const totals = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const p of series) m.set(p.period, (m.get(p.period) ?? 0) + (p.costUsd ?? 0));
+    return [...m.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [series]);
+  if (!totals.length) return <p className="text-sm text-muted-foreground">No AI usage in this range yet.</p>;
+  const max = Math.max(...totals.map(([, v]) => v), 0.0001);
+  return (
+    <figure>
+      <div className="flex h-36 items-end gap-1" role="img" aria-label={`AI cost per period, highest ${usd(max)}`}>
+        {totals.map(([period, v]) => (
+          <div key={period} className="group relative flex-1">
+            <div className="rounded-sm bg-foreground/70 transition-colors group-hover:bg-primary" style={{ height: `${Math.max(2, (v / max) * 132)}px` }} />
+            <span className="pointer-events-none absolute -top-6 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded-sm bg-card px-1.5 py-0.5 mono-meta shadow group-hover:block">{period} · {usd(v)}</span>
+          </div>
+        ))}
+      </div>
+      <figcaption className="mt-2 flex justify-between mono-meta text-muted-foreground">
+        <span>{totals[0]![0]}</span>
+        <span>{totals[totals.length - 1]![0]}</span>
+      </figcaption>
+    </figure>
+  );
+};
+
+const LearningTab: React.FC = () => {
+  const { isSuperAdmin } = useAdmin();
+  const [policy, setPolicy] = useState<Policy | null>(null);
+  const [draft, setDraft] = useState<Policy | null>(null);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [granularity, setGranularity] = useState<'day' | 'week' | 'month'>('day');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [p, s] = await Promise.all([api<{ policy: Policy }>('policy'), api<Stats>(`stats?granularity=${granularity}`)]);
+      setPolicy(p.policy);
+      setDraft(p.policy);
+      setStats(s);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not reach the Learning System');
+    } finally {
+      setLoading(false);
+    }
+  }, [granularity]);
+
+  useEffect(() => {
+    // Fetch-on-mount, as the other admin tabs do.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load();
+  }, [load]);
+
+  const latestActive = (kind: string) => {
+    const rows = (stats?.activeUsers ?? []).filter((a) => a.kind === kind).sort((a, b) => b.period.localeCompare(a.period));
+    const top = rows[0];
+    return top ? (top.users == null ? `<${stats?.kAnonymity ?? 5}` : String(top.users)) : '0';
+  };
+
+  const setModel = (role: 'tutor' | 'background', patch: Partial<ModelSlot>) =>
+    setDraft((d) => (d ? { ...d, models: { ...d.models, [role]: { ...d.models[role], ...patch } } } : d));
+
+  const dirty = JSON.stringify(policy?.models) !== JSON.stringify(draft?.models);
+
+  const save = async () => {
+    if (!draft || !policy) return;
+    if (!window.confirm('Change the Learning System models? Students get the new model on their next turn, and prompt caches start cold.')) return;
+    setSaving(true);
+    setMessage(null);
+    try {
+      const editable: Record<string, unknown> = { ...draft };
+      delete editable.version;
+      delete editable.updatedAt;
+      const r = await api<{ policy: Policy; cachesReset: boolean }>('policy', { method: 'PUT', body: JSON.stringify(editable) });
+      setPolicy(r.policy);
+      setDraft(r.policy);
+      setMessage(r.cachesReset ? 'Saved. Prompt caches will warm up again over the next turns.' : 'Saved.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleKill = async () => {
+    if (!policy) return;
+    const next = !policy.killSwitch;
+    if (!window.confirm(next ? 'Pause AI for every student now?' : 'Resume AI for every student?')) return;
+    try {
+      await api('kill-switch', { method: 'POST', body: JSON.stringify({ enabled: next }) });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not change the kill switch');
+    }
+  };
+
+  if (loading && !stats) {
+    return (
+      <div className="flex items-center gap-2 py-12 text-muted-foreground">
+        <Loader2 className="h-4 w-4 animate-spin" /> Loading the Learning System…
+      </div>
+    );
+  }
+
+  const modelOptions = (draft?.allowlist ?? []).map((id) => ({ value: id, label: id }));
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight text-foreground">Learning System</h2>
+          <p className="mt-1 max-w-[62ch] text-sm text-muted-foreground">
+            learn.uuais.com usage and AI settings. Figures are aggregate; groups smaller than {stats?.kAnonymity ?? 5} students are hidden. Nobody here can read students&apos; conversations.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Select aria-label="Granularity" value={granularity} onChange={(e) => setGranularity(e.target.value as typeof granularity)} options={[{ value: 'day', label: 'Daily' }, { value: 'week', label: 'Weekly' }, { value: 'month', label: 'Monthly' }]} />
+          <Button variant="outline" onClick={() => void load()} aria-label="Refresh">
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          </Button>
+        </div>
+      </div>
+
+      {error && <p role="alert" className="rounded-md border border-primary/40 px-3 py-2 text-sm text-foreground">{error}</p>}
+      {policy?.killSwitch && <p role="status" className="rounded-md border border-primary/40 px-3 py-2 text-sm text-foreground">AI is paused for every student (kill switch on).</p>}
+
+      {stats && (
+        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Key figures">
+          <Stat label="Active today" value={latestActive('day')} />
+          <Stat label="Active this week" value={latestActive('week')} />
+          <Stat label="Active this month" value={latestActive('month')} />
+          <Stat
+            label="AI spend this month"
+            value={usd(stats.budget.monthToDateUsd)}
+            hint={`of ${usd(stats.budget.monthlyUsd)} · forecast ${usd(stats.budget.forecastMonthUsd)}`}
+          />
+        </section>
+      )}
+
+      {stats && (
+        <Card>
+          <CardContent className="space-y-4 p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-lg font-semibold tracking-tight text-foreground">Cost over time</h3>
+              <span className="mono-meta text-muted-foreground">
+                total {usd(stats.cost?.totalUsd)} · per session {usd(stats.cost?.perSessionUsd)} · cache hits {pct(stats.cache?.hitRate)}
+              </span>
+            </div>
+            {stats.suppressedTotals || !stats.cost ? (
+              <p className="text-sm text-muted-foreground">Too few students in this range to show totals.</p>
+            ) : (
+              <CostBars series={stats.cost.series} />
+            )}
+            <div className="grid gap-3 sm:grid-cols-4">
+              <Stat label="AI calls" value={stats.usage?.calls == null ? '—' : String(stats.usage.calls)} />
+              <Stat label="Sessions with AI" value={stats.usage?.chatsWithAiCalls == null ? '—' : String(stats.usage.chatsWithAiCalls)} />
+              <Stat label="Errors" value={pct(stats.rates?.errorRate)} hint={`fallback ${pct(stats.rates?.fallbackRate)}`} />
+              <Stat label="Allowance hit" value={pct(stats.rates?.quotaRate)} />
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {draft && (
+        <Card>
+          <CardContent className="space-y-5 p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-lg font-semibold tracking-tight text-foreground">Models</h3>
+              <span className="mono-meta text-muted-foreground">policy v{draft.version} · {new Date(draft.updatedAt).toLocaleString('sv-SE')}</span>
+            </div>
+            {!isSuperAdmin && <p className="text-sm text-muted-foreground">Only super admins can change models or pause AI.</p>}
+            <fieldset disabled={!isSuperAdmin || saving} className="grid gap-4 sm:grid-cols-3">
+              <Select label="Tutor model" value={draft.models.tutor.id} onChange={(e) => setModel('tutor', { id: e.target.value })} options={modelOptions} />
+              <Select label="Tutor reasoning effort" value={draft.models.tutor.effort ?? 'medium'} onChange={(e) => setModel('tutor', { effort: e.target.value as Effort })} options={EFFORTS.map((x) => ({ value: x, label: x }))} />
+              <Select label="Background model" value={draft.models.background.id} onChange={(e) => setModel('background', { id: e.target.value })} options={modelOptions} />
+            </fieldset>
+            <p className="text-xs text-muted-foreground">Only models that passed the Learning System eval are listed. Students cannot change these.</p>
+            {isSuperAdmin && (
+              <div className="flex flex-wrap items-center gap-3">
+                <Button onClick={() => void save()} disabled={!dirty || saving}>
+                  {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />} Save models
+                </Button>
+                <Button variant="outline" onClick={() => void toggleKill()}>
+                  <Power className="mr-2 h-4 w-4" /> {policy?.killSwitch ? 'Resume AI' : 'Pause AI for everyone'}
+                </Button>
+                {message && <span role="status" className="text-sm text-muted-foreground">{message}</span>}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+};
+
+export default LearningTab;

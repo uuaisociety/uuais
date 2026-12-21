@@ -20,6 +20,7 @@ export type AdminTabKey =
   | 'members'
   | 'jobs'
   | 'ai-settings'
+  | 'learning'
   | 'applications'
   | 'board-applications'
   | 'guess';
