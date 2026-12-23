@@ -498,7 +498,10 @@ export const PrivacyPage: React.FC = () => {
                   <li>
                     <strong>Usage records</strong> (pseudonymous IDs, token
                     counts, cost, timings, safety-category counts): 30 days in
-                    detail, 13 months as daily totals. Server logs contain no
+                    detail, 13 months as daily totals. They also include your
+                    ratings and feedback choices (thumbs, session ratings,
+                    reason buttons), counts of quiz outcomes and side questions,
+                    and which tutor setup you were given. Server logs contain no
                     messages and are kept for 30 days.
                   </li>
                   <li>
