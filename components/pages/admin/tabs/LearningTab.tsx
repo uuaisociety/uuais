@@ -7,6 +7,9 @@ import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 import { FileCheck2, Loader2, RefreshCw, Save, Power } from 'lucide-react';
 import { useAdmin } from '@/hooks/useAdmin';
+import LearningExperimentCard, {
+  type ExperimentReport,
+} from './LearningExperimentCard';
 import {
   auth,
   githubProvider,
@@ -31,6 +34,7 @@ type Policy = {
   allowlist: string[];
   killSwitch: boolean;
   termsVersion: string;
+  experiment?: { id: string; active: boolean; [key: string]: unknown };
   [key: string]: unknown;
 };
 type Active = {
@@ -318,6 +322,33 @@ const LearningTab: React.FC = () => {
     }
   };
 
+  const loadExperiment = useCallback(
+    (path: string) => api<ExperimentReport>(path),
+    [],
+  );
+  const endExperiment = async () => {
+    if (!policy?.experiment) return;
+    try {
+      const editable: Record<string, unknown> = {
+        ...policy,
+        experiment: { ...policy.experiment, active: false },
+      };
+      delete editable.version;
+      delete editable.updatedAt;
+      const r = await api<{ policy: Policy }>('policy', {
+        method: 'PUT',
+        body: JSON.stringify(editable),
+      });
+      setPolicy(r.policy);
+      setDraft(r.policy);
+      setMessage(
+        'Experiment ended. Every student is back on the tutor model above.',
+      );
+    } catch (e) {
+      failed(e, 'Could not end the experiment');
+    }
+  };
+
   const termsValid = /^[A-Za-z0-9._-]{1,50}$/.test(terms);
   const publishTerms = async () => {
     if (!policy || !termsValid || terms === policy.termsVersion) return;
@@ -552,6 +583,14 @@ const LearningTab: React.FC = () => {
             )}
           </CardContent>
         </Card>
+      )}
+
+      {policy && (
+        <LearningExperimentCard
+          load={loadExperiment}
+          isSuperAdmin={isSuperAdmin}
+          onEnd={endExperiment}
+        />
       )}
 
       {policy && (

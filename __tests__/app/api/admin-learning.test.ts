@@ -82,6 +82,27 @@ describe('/api/admin/learning/*', () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
+  it('lets admins read the tutor experiment report for a date range only', async () => {
+    mockAuth.mockResolvedValue(admin(false));
+    const { GET, POST } =
+      await import('@/app/api/admin/learning/[...path]/route');
+    expect(
+      (
+        await GET(
+          req('GET', 'experiment?from=2026-12-01&to=2026-12-23&uid=x'),
+          ctx('experiment'),
+        )
+      ).status,
+    ).toBe(200);
+    expect(mockFetch).toHaveBeenCalledWith(
+      'experiment?from=2026-12-01&to=2026-12-23',
+      { method: 'GET', idToken: 'id-token', body: undefined },
+    );
+    expect(
+      (await POST(req('POST', 'experiment', {}), ctx('experiment'))).status,
+    ).toBe(405);
+  });
+
   it('allows writes only for super admins', async () => {
     const { PUT, POST } =
       await import('@/app/api/admin/learning/[...path]/route');

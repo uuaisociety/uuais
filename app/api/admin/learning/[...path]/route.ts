@@ -23,6 +23,7 @@ const ROUTES: { pattern: RegExp; methods: string[] }[] = [
     methods: ['GET', 'PUT', 'DELETE'],
   },
   { pattern: /^stats$/, methods: ['GET'] },
+  { pattern: /^experiment$/, methods: ['GET'] },
   { pattern: /^feedback$/, methods: ['GET'] },
   { pattern: /^audit$/, methods: ['GET'] },
   { pattern: /^health$/, methods: ['GET'] },
