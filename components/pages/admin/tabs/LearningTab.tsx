@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
-import { Loader2, RefreshCw, Save, Power } from 'lucide-react';
+import { Input } from '@/components/ui/Input';
+import { FileCheck2, Loader2, RefreshCw, Save, Power } from 'lucide-react';
 import { useAdmin } from '@/hooks/useAdmin';
 import { reauthenticateWithPopup } from 'firebase/auth';
 import {
@@ -184,6 +185,8 @@ const LearningTab: React.FC = () => {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [needsReauth, setNeedsReauth] = useState(false);
+  const [terms, setTerms] = useState('');
+  const [termsMessage, setTermsMessage] = useState<string | null>(null);
 
   const failed = (e: unknown, fallback: string) => {
     if (e instanceof ReauthRequired) setNeedsReauth(true);
@@ -312,6 +315,29 @@ const LearningTab: React.FC = () => {
       await load();
     } catch (e) {
       failed(e, 'Could not change the kill switch');
+    }
+  };
+
+  const termsValid = /^[A-Za-z0-9._-]{1,50}$/.test(terms);
+  const publishTerms = async () => {
+    if (!policy || !termsValid || terms === policy.termsVersion) return;
+    if (
+      !window.confirm(
+        `Publish terms version ${terms}? Every student is asked to read and accept the terms again on their next visit.`,
+      )
+    )
+      return;
+    setTermsMessage(null);
+    try {
+      await api('terms', {
+        method: 'POST',
+        body: JSON.stringify({ version: terms }),
+      });
+      setTerms('');
+      await load();
+      setTermsMessage(`Terms version ${terms} published.`);
+    } catch (e) {
+      failed(e, 'Could not publish the terms version');
     }
   };
 
@@ -523,6 +549,58 @@ const LearningTab: React.FC = () => {
                   </span>
                 )}
               </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {policy && (
+        <Card>
+          <CardContent className="space-y-4 p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-lg font-semibold tracking-tight text-foreground">
+                Terms
+              </h3>
+              <span className="mono-meta text-muted-foreground">
+                current version {policy.termsVersion}
+              </span>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              The terms text ships with the gateway. After a change to it is
+              deployed, publish a new version so every student accepts the new
+              text on their next visit.
+            </p>
+            {isSuperAdmin ? (
+              <div className="flex flex-wrap items-end gap-3">
+                <Input
+                  label="New terms version"
+                  value={terms}
+                  onChange={(e) => setTerms(e.target.value.trim())}
+                  placeholder={new Date().toISOString().slice(0, 10)}
+                  maxLength={50}
+                  error={
+                    terms && !termsValid
+                      ? 'Letters, digits, dots, dashes and underscores only.'
+                      : undefined
+                  }
+                />
+                <Button
+                  variant="outline"
+                  onClick={() => void publishTerms()}
+                  disabled={!termsValid || terms === policy.termsVersion}
+                >
+                  <FileCheck2 className="mr-2 h-4 w-4" /> Publish version
+                </Button>
+                {termsMessage && (
+                  <span role="status" className="text-sm text-muted-foreground">
+                    {termsMessage}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Only super admins can publish a terms version.
+              </p>
             )}
           </CardContent>
         </Card>
