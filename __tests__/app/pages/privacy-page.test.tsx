@@ -27,6 +27,7 @@ describe('PrivacyPage', () => {
     expect(screen.getByText('Data Security')).toBeInTheDocument();
     expect(screen.getByText('Contact Us')).toBeInTheDocument();
     expect(screen.getByText('Policy Updates')).toBeInTheDocument();
+    expect(screen.getByText('UUAIS Learning System')).toBeInTheDocument();
   });
 
   it('renders contact emails', () => {
@@ -36,5 +37,15 @@ describe('PrivacyPage', () => {
       1,
     );
     expect(screen.getByText('contact@uuais.com')).toBeInTheDocument();
+  });
+
+  it('anchors the Learning System section linked from the learn.uuais.com terms', () => {
+    const { container } = render(<PrivacyPage />);
+    const section = container.querySelector('#learning-system');
+    expect(section).not.toBeNull();
+    expect(section).toHaveTextContent(
+      '30 days after the last message or upload',
+    );
+    expect(section).toHaveTextContent('zero data retention');
   });
 });

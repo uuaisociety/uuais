@@ -23,7 +23,7 @@ export const PrivacyPage: React.FC = () => {
             collect, use, and protect your information.
           </p>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-            Last updated: November 7, 2026
+            Last updated: December 22, 2026
           </p>
         </div>
 
@@ -443,6 +443,153 @@ export const PrivacyPage: React.FC = () => {
                   for scanning and is not retained by the scanner beyond the
                   check.
                 </p>
+              </div>
+            </div>
+          </section>
+
+          {/* UUAIS Learning System */}
+          <section id="learning-system" className="scroll-mt-24">
+            <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">
+              UUAIS Learning System
+            </h2>
+            <div className="space-y-4">
+              <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+                The UUAIS Learning System at{' '}
+                <a
+                  href="https://learn.uuais.com"
+                  className="text-blue-600 dark:text-blue-400 underline"
+                >
+                  learn.uuais.com
+                </a>{' '}
+                is an AI tutor for members. This section covers what it
+                processes in addition to the rest of this policy. We process
+                your learning data to provide the tutor you asked for
+                (contract), and usage, security and feedback records on the
+                basis of legitimate interest.
+              </p>
+              <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                  What it processes and how long we keep it
+                </h3>
+                <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-1">
+                  <li>
+                    <strong>Account:</strong> your uuais.com account ID and
+                    membership status, checked when you sign in. Kept until you
+                    delete your account.
+                  </li>
+                  <li>
+                    <strong>Learning sessions:</strong> messages, lesson plans
+                    and the readable text of files you upload. Deleted 30 days
+                    after the last message or upload unless you pin the session;
+                    opening a session doesn&apos;t reset the timer.
+                  </li>
+                  <li>
+                    <strong>Knowledge map, settings and chosen courses:</strong>{' '}
+                    kept while your account exists.
+                  </li>
+                  <li>
+                    <strong>Uploaded files:</strong> the original file is
+                    deleted as soon as it has been read.
+                  </li>
+                  <li>
+                    <strong>Your own OpenRouter key</strong> (optional): kept,
+                    encrypted, until you disconnect it.
+                  </li>
+                  <li>
+                    <strong>Usage records</strong> (pseudonymous IDs, token
+                    counts, cost, timings, safety-category counts): 30 days in
+                    detail, 13 months as daily totals. Server logs contain no
+                    messages and are kept for 30 days.
+                  </li>
+                  <li>
+                    <strong>Security audit records:</strong> 395 days.
+                  </li>
+                  <li>
+                    <strong>Feedback you send</strong> (and an optional reply
+                    address): emailed to it@uuais.com and kept for 180 days.
+                  </li>
+                  <li>
+                    <strong>Encrypted backups:</strong> up to about five weeks,
+                    plus encrypted snapshots taken before each of the last seven
+                    service updates.
+                  </li>
+                </ul>
+              </div>
+              <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                  Encryption and who can see your data
+                </h3>
+                <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-1">
+                  <li>
+                    Your learning data is stored encrypted under a key only you
+                    hold, unlocked by your recovery code, a key saved in your
+                    browser, or a passkey. If you lose all of them, nobody can
+                    recover your data, including UUAIS.
+                  </li>
+                  <li>
+                    While you use the service, our servers keep your key in
+                    memory to run the tutor and drop it 15 minutes after your
+                    last request, or when you lock or sign out. During that
+                    time, someone with administrator access to the server could
+                    technically read your data.
+                  </li>
+                  <li>
+                    UUAIS admins see usage totals, audit records and feedback
+                    you send. The admin tools don&apos;t show conversations.
+                  </li>
+                </ul>
+              </div>
+              <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                  Who receives data
+                </h3>
+                <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-1">
+                  <li>
+                    <strong>
+                      OpenRouter and the AI provider serving the model
+                    </strong>{' '}
+                    receive your messages and lesson context to generate
+                    answers. We only use providers with zero data retention:
+                    they don&apos;t store or train on your data. The default
+                    model&apos;s providers are in the USA, under the EU–US Data
+                    Privacy Framework or standard contractual clauses. An
+                    automated safety check reads your messages on a
+                    zero-retention model and keeps only category counts.
+                  </li>
+                  <li>
+                    <strong>Cloudflare</strong> provides DNS, encryption in
+                    transit and the connection to our server, so traffic passes
+                    through its network.
+                  </li>
+                  <li>
+                    <strong>Google Firebase</strong> handles sign-in, as for the
+                    rest of uuais.com.
+                  </li>
+                  <li>
+                    The Learning System uses no ads, analytics or trackers, and
+                    we never sell data.
+                  </li>
+                </ul>
+              </div>
+              <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                  Your choices
+                </h3>
+                <ul className="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-1">
+                  <li>
+                    Download all your learning data from Settings → Account
+                    while it is unlocked.
+                  </li>
+                  <li>
+                    Delete single sessions, or your whole learning account from
+                    the account settings at learn.uuais.com. Deleting your
+                    uuais.com account also deletes your learning account.
+                  </li>
+                  <li>
+                    The rights listed under &quot;Your Rights Under GDPR&quot;
+                    apply. Questions: it@uuais.com.
+                  </li>
+                </ul>
               </div>
             </div>
           </section>
