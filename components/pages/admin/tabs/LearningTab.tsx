@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { FileCheck2, Loader2, RefreshCw, Save, Power } from 'lucide-react';
 import { useAdmin } from '@/hooks/useAdmin';
 import LearningExperimentCard, {
+  type ExperimentDraft,
   type ExperimentReport,
 } from './LearningExperimentCard';
 import {
@@ -349,6 +350,33 @@ const LearningTab: React.FC = () => {
     }
   };
 
+  const startExperiment = async (experiment: ExperimentDraft) => {
+    if (!policy) return;
+    try {
+      const editable: Record<string, unknown> = {
+        ...policy,
+        allowlist: [
+          ...new Set([
+            ...policy.allowlist,
+            ...experiment.arms.map((a) => a.id),
+          ]),
+        ],
+        experiment,
+      };
+      delete editable.version;
+      delete editable.updatedAt;
+      const r = await api<{ policy: Policy }>('policy', {
+        method: 'PUT',
+        body: JSON.stringify(editable),
+      });
+      setPolicy(r.policy);
+      setDraft(r.policy);
+      setMessage(`Experiment ${experiment.id} started.`);
+    } catch (e) {
+      failed(e, 'Could not start the experiment');
+    }
+  };
+
   const termsValid = /^[A-Za-z0-9._-]{1,50}$/.test(terms);
   const publishTerms = async () => {
     if (!policy || !termsValid || terms === policy.termsVersion) return;
@@ -590,6 +618,7 @@ const LearningTab: React.FC = () => {
           load={loadExperiment}
           isSuperAdmin={isSuperAdmin}
           onEnd={endExperiment}
+          onStart={startExperiment}
         />
       )}
 

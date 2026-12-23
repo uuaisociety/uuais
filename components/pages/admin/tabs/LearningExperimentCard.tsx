@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { Input } from '@/components/ui/Input';
 import { FlaskConical, Loader2 } from 'lucide-react';
 
 type Cell = { value: number | null; suppressed: boolean; unavailable: boolean };
@@ -115,11 +116,125 @@ function show(cell: Cell | undefined, format: Format, k: number): string {
 
 const day = (d: Date) => d.toISOString().slice(0, 10);
 
+type Effort = 'minimal' | 'low' | 'medium' | 'high';
+export type ExperimentDraft = {
+  id: string;
+  active: true;
+  roles: ('tutor' | 'side')[];
+  arms: { key: string; id: string; effort: Effort; weight: number }[];
+};
+/** The arms the owner approved on 2026-12-23 (ops/docs/plan-ab-test.md). */
+const APPROVED: ExperimentDraft = {
+  id: `tutor-${new Date().toISOString().slice(0, 7)}`,
+  active: true,
+  roles: ['tutor', 'side'],
+  arms: [
+    { key: 'a', id: 'tencent/hy4-flash', effort: 'medium', weight: 1 },
+    { key: 'b', id: 'openai/gpt-6-luna', effort: 'high', weight: 1 },
+    { key: 'c', id: 'anthropic/claude-haiku-5.5', effort: 'high', weight: 1 },
+  ],
+};
+const EFFORTS: Effort[] = ['minimal', 'low', 'medium', 'high'];
+
+const StartForm: React.FC<{
+  onStart: (draft: ExperimentDraft) => Promise<void>;
+}> = ({ onStart }) => {
+  const [draft, setDraft] = useState<ExperimentDraft>(APPROVED);
+  const [busy, setBusy] = useState(false);
+  const setArm = (i: number, patch: Partial<ExperimentDraft['arms'][number]>) =>
+    setDraft((d) => ({
+      ...d,
+      arms: d.arms.map((a, j) => (j === i ? { ...a, ...patch } : a)),
+    }));
+  const valid =
+    /^[a-z0-9][a-z0-9-]{0,63}$/.test(draft.id) &&
+    draft.arms.every(
+      (a) => /^[a-z0-9-]+\/[a-z0-9.:-]+$/.test(a.id) && a.weight > 0,
+    );
+  const start = async () => {
+    const lines = draft.arms
+      .map(
+        (a) =>
+          `${a.key.toUpperCase()}: ${a.id} (${a.effort}, weight ${a.weight})`,
+      )
+      .join('\n');
+    if (
+      !window.confirm(
+        `Start experiment ${draft.id}?\n\n${lines}\n\nStudents on the UUAIS key are assigned an arm at random on their next tutor turn and keep it. The side helper follows the arm${draft.roles.includes('side') ? '' : ' (off)'}. Arm models are added to the allowed models.`,
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      await onStart(draft);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-3 rounded-lg border border-border p-4">
+      <Input
+        label="Experiment id"
+        value={draft.id}
+        onChange={(e) => setDraft((d) => ({ ...d, id: e.target.value.trim() }))}
+        maxLength={64}
+      />
+      {draft.arms.map((arm, i) => (
+        <div
+          key={arm.key}
+          className="grid gap-3 sm:grid-cols-[2rem_1fr_9rem_6rem] sm:items-end"
+        >
+          <span className="pb-2 text-base font-semibold">
+            {arm.key.toUpperCase()}
+          </span>
+          <Input
+            label="Model"
+            value={arm.id}
+            onChange={(e) => setArm(i, { id: e.target.value.trim() })}
+          />
+          <Select
+            label="Effort"
+            value={arm.effort}
+            onChange={(e) => setArm(i, { effort: e.target.value as Effort })}
+            options={EFFORTS.map((x) => ({ value: x, label: x }))}
+          />
+          <Input
+            label="Weight"
+            type="number"
+            min={0.1}
+            step={0.1}
+            value={String(arm.weight)}
+            onChange={(e) => setArm(i, { weight: Number(e.target.value) })}
+          />
+        </div>
+      ))}
+      <label className="flex items-center gap-2 text-sm text-foreground">
+        <input
+          type="checkbox"
+          checked={draft.roles.includes('side')}
+          onChange={(e) =>
+            setDraft((d) => ({
+              ...d,
+              roles: e.target.checked ? ['tutor', 'side'] : ['tutor'],
+            }))
+          }
+        />
+        The side helper follows the arm
+      </label>
+      <Button onClick={() => void start()} disabled={!valid || busy}>
+        {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Start
+        experiment
+      </Button>
+    </div>
+  );
+};
+
 export const LearningExperimentCard: React.FC<{
   load: (path: string) => Promise<ExperimentReport>;
   isSuperAdmin: boolean;
   onEnd: () => Promise<void>;
-}> = ({ load, isSuperAdmin, onEnd }) => {
+  onStart: (draft: ExperimentDraft) => Promise<void>;
+}> = ({ load, isSuperAdmin, onEnd, onStart }) => {
   const [days, setDays] = useState<'7' | '30'>('30');
   const [report, setReport] = useState<ExperimentReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -205,11 +320,21 @@ export const LearningExperimentCard: React.FC<{
             <Loader2 className="h-4 w-4 animate-spin" /> Loading…
           </p>
         )}
-        {report && !exp && (
+        {report && !exp?.active && (
           <p className="text-sm text-muted-foreground">
-            No experiment is set. Add one to the policy to start comparing tutor
-            setups.
+            {exp ? 'This experiment has ended.' : 'No experiment is set.'}{' '}
+            {isSuperAdmin
+              ? 'Start one below to compare tutor setups.'
+              : 'Only super admins can start one.'}
           </p>
+        )}
+        {report && !exp?.active && isSuperAdmin && (
+          <StartForm
+            onStart={async (draft) => {
+              await onStart(draft);
+              await fetchReport();
+            }}
+          />
         )}
         {exp && (
           <div className="overflow-x-auto">
