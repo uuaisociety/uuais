@@ -7,12 +7,12 @@ import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 import { FileCheck2, Loader2, RefreshCw, Save, Power } from 'lucide-react';
 import { useAdmin } from '@/hooks/useAdmin';
-import { reauthenticateWithPopup } from 'firebase/auth';
 import {
   auth,
   githubProvider,
   googleProvider,
   microsoftProvider,
+  reauthenticateCurrentUser,
   refreshSessionCookie,
 } from '@/lib/firebase-client';
 
@@ -204,7 +204,7 @@ const LearningTab: React.FC = () => {
       return;
     }
     try {
-      await reauthenticateWithPopup(user, provider);
+      await reauthenticateCurrentUser(user, provider);
       await refreshSessionCookie();
       setNeedsReauth(false);
       setMessage('Signed in again. Make the change once more.');
