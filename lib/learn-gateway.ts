@@ -17,12 +17,17 @@ export const learnGatewayConfigured = (): boolean => config() !== null;
  *  database, OpenRouter key). 202 means the gateway accepted it and finishes the
  *  remaining steps itself. Throws when configured but unreachable, so account
  *  erasure stops instead of leaving learning data behind. */
-export async function eraseLearningData(uid: string): Promise<'erased' | 'accepted' | 'not-configured'> {
+export async function eraseLearningData(
+  uid: string,
+): Promise<'erased' | 'accepted' | 'not-configured'> {
   const cfg = config();
   if (!cfg) return 'not-configured';
   const res = await fetch(`${cfg.url}/hooks/www/erase`, {
     method: 'POST',
-    headers: { authorization: `Bearer ${cfg.token}`, 'content-type': 'application/json' },
+    headers: {
+      authorization: `Bearer ${cfg.token}`,
+      'content-type': 'application/json',
+    },
     body: JSON.stringify({ uid }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
@@ -31,9 +36,16 @@ export async function eraseLearningData(uid: string): Promise<'erased' | 'accept
   throw new Error(`Learning System erasure failed (${res.status})`);
 }
 
-export async function learnAdminFetch(path: string, init: { method: string; idToken: string; body?: string }): Promise<Response> {
+export async function learnAdminFetch(
+  path: string,
+  init: { method: string; idToken: string; body?: string },
+): Promise<Response> {
   const cfg = config();
-  if (!cfg) return Response.json({ error: 'Learning System not configured' }, { status: 503 });
+  if (!cfg)
+    return Response.json(
+      { error: 'Learning System not configured' },
+      { status: 503 },
+    );
   return fetch(`${cfg.url}/admin/api/${path}`, {
     method: init.method,
     headers: {

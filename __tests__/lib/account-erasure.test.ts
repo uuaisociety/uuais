@@ -124,7 +124,9 @@ describe('eraseAccount', () => {
   });
 
   it('stops, leaving the account, when the Learning System cannot erase', async () => {
-    mockEraseLearning.mockRejectedValue(new Error('Learning System erasure failed (502)'));
+    mockEraseLearning.mockRejectedValue(
+      new Error('Learning System erasure failed (502)'),
+    );
     await expect(eraseAccount('u1')).rejects.toThrow('Learning System');
     expect(mockDeleteUser).not.toHaveBeenCalled();
     expect(calls).toEqual(['delete cvs/u1', 'erase learning']);
