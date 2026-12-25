@@ -488,6 +488,16 @@ export const PrivacyPage: React.FC = () => {
                     kept while your account exists.
                   </li>
                   <li>
+                    <strong>Course materials</strong> (old exams, notes and
+                    other files you add to a course): the readable text, and
+                    pictures of scanned pages and figures. Encrypted with your
+                    key and visible only to you. Deleted when you haven&apos;t
+                    studied the course for 6 months, when you remove the file or
+                    the course, or with your account. Text the tutor already
+                    opened in a session stays there until that session is
+                    deleted.
+                  </li>
+                  <li>
                     <strong>Uploaded files:</strong> the original file is
                     deleted as soon as it has been read.
                   </li>
