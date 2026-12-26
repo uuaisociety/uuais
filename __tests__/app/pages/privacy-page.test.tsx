@@ -47,5 +47,6 @@ describe('PrivacyPage', () => {
       '30 days after the last message or upload',
     );
     expect(section).toHaveTextContent('zero data retention');
+    expect(section).toHaveTextContent('from our own usage records');
   });
 });

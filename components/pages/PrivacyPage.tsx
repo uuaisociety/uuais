@@ -579,8 +579,9 @@ export const PrivacyPage: React.FC = () => {
                     rest of uuais.com.
                   </li>
                   <li>
-                    The Learning System uses no ads, analytics or trackers, and
-                    we never sell data.
+                    We analyse how the Learning System is used from our own
+                    usage records, described above. It has no ads, third-party
+                    analytics or trackers, and we never sell data.
                   </li>
                 </ul>
               </div>

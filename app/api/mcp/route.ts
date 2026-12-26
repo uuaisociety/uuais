@@ -1,7 +1,7 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 import type { NextRequest } from 'next/server';
 import { handleMcpRequest } from '@/lib/mcp/uuais-admin';
 import { checkWindow } from '@/lib/rate-limit-in-memory';
+import { hasBearerToken } from '@/lib/bearer-auth';
 import { clientIp } from '@/lib/client-ip';
 
 /**
@@ -24,25 +24,6 @@ function clientKey(request: NextRequest): string {
   return clientIp(request.headers) || 'unknown';
 }
 
-/**
- * Constant-time comparison without a length oracle: hash both inputs (SHA-256)
- * so the compared buffers are always the same length, then timing-safe compare.
- */
-function safeEqual(a: string, b: string): boolean {
-  const ha = createHash('sha256').update(a).digest();
-  const hb = createHash('sha256').update(b).digest();
-  return timingSafeEqual(ha, hb);
-}
-
-function isAuthorized(request: NextRequest): boolean {
-  const expected = process.env.MCP_ADMIN_TOKEN;
-  if (!expected) return false;
-  const auth = request.headers.get('authorization') ?? '';
-  const token = auth.startsWith('Bearer ') ? auth.slice('Bearer '.length) : '';
-  if (!token) return false;
-  return safeEqual(token, expected);
-}
-
 function jsonError(
   message: string,
   status: number,
@@ -61,7 +42,7 @@ export async function POST(request: NextRequest) {
     return jsonError('Too many requests', 429);
   }
 
-  if (!isAuthorized(request)) {
+  if (!hasBearerToken(request, process.env.MCP_ADMIN_TOKEN)) {
     const fail = checkWindow(
       `mcp:authfail:${ip}`,
       AUTH_FAIL_LIMIT,

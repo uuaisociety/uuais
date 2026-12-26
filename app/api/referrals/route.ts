@@ -1,9 +1,9 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { checkWindow } from '@/lib/rate-limit-in-memory';
 import { rankReferrers, REFERRAL_SOURCES } from '@/lib/referrals';
+import { hasBearerToken } from '@/lib/bearer-auth';
 import { clientIp } from '@/lib/client-ip';
 
 export const runtime = 'nodejs';
@@ -35,22 +35,6 @@ function clientKey(request: NextRequest): string {
   return clientIp(request.headers) || 'unknown';
 }
 
-/** Constant-time comparison: hash both so the buffers always match in length. */
-function safeEqual(a: string, b: string): boolean {
-  const ha = createHash('sha256').update(a).digest();
-  const hb = createHash('sha256').update(b).digest();
-  return timingSafeEqual(ha, hb);
-}
-
-function isAuthorized(request: NextRequest): boolean {
-  const expected = process.env.REFERRALS_API_TOKEN;
-  if (!expected) return false;
-  const auth = request.headers.get('authorization') ?? '';
-  const token = auth.startsWith('Bearer ') ? auth.slice('Bearer '.length) : '';
-  if (!token) return false;
-  return safeEqual(token, expected);
-}
-
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function GET(request: NextRequest) {
@@ -61,7 +45,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 
-  if (!isAuthorized(request)) {
+  if (!hasBearerToken(request, process.env.REFERRALS_API_TOKEN)) {
     const fail = checkWindow(
       `referrals:authfail:${ip}`,
       AUTH_FAIL_LIMIT,

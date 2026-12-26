@@ -1,8 +1,8 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { checkWindow } from '@/lib/rate-limit-in-memory';
+import { hasBearerToken } from '@/lib/bearer-auth';
 import { clientIp } from '@/lib/client-ip';
 
 export const runtime = 'nodejs';
@@ -28,20 +28,6 @@ const AUTH_FAIL_WINDOW_MS = 15 * 60_000;
 const UID = /^[A-Za-z0-9_-]{1,128}$/;
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
-function safeEqual(a: string, b: string): boolean {
-  const ha = createHash('sha256').update(a).digest();
-  const hb = createHash('sha256').update(b).digest();
-  return timingSafeEqual(ha, hb);
-}
-
-function isAuthorized(request: NextRequest): boolean {
-  const expected = process.env.LEARN_GATEWAY_TOKEN;
-  if (!expected) return false;
-  const auth = request.headers.get('authorization') ?? '';
-  const token = auth.startsWith('Bearer ') ? auth.slice('Bearer '.length) : '';
-  return token !== '' && safeEqual(token, expected);
-}
-
 export async function POST(request: NextRequest) {
   const ip = clientIp(request.headers) || 'unknown';
   if (
@@ -50,7 +36,7 @@ export async function POST(request: NextRequest) {
   ) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
-  if (!isAuthorized(request)) {
+  if (!hasBearerToken(request, process.env.LEARN_GATEWAY_TOKEN)) {
     if (
       !checkWindow(
         `learn-eligibility:authfail:${ip}`,
