@@ -23,7 +23,7 @@ export const PrivacyPage: React.FC = () => {
             collect, use, and protect your information.
           </p>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-            Last updated: December 22, 2026
+            Last updated: December 26, 2026
           </p>
         </div>
 
@@ -509,13 +509,21 @@ export const PrivacyPage: React.FC = () => {
                     <strong>Usage records</strong> (pseudonymous IDs, token
                     counts, cost, timings, safety-category counts): 30 days in
                     detail, 13 months as daily totals. They also include your
-                    ratings and feedback choices (thumbs, session ratings,
-                    reason buttons), counts of quiz outcomes and side questions,
-                    and which tutor setup you were given. Server logs contain no
-                    messages and are kept for 30 days.
+                    thumbs and reason buttons, counts of quiz outcomes and side
+                    questions, and which tutor setup each session was given.
+                    Server logs contain no messages and are kept for 30 days.
                   </li>
                   <li>
                     <strong>Security audit records:</strong> 395 days.
+                  </li>
+                  <li>
+                    <strong>Lesson ratings:</strong> every few questions we ask
+                    how the lesson is going. We keep your answer, your optional
+                    comment and the AI model used for 180 days. The last
+                    question, your answer and the tutor&apos;s reply are
+                    included only if you tick the box. These are stored outside
+                    your encrypted sessions, so UUAIS admins can read them,
+                    without your name. Deleting your account deletes them.
                   </li>
                   <li>
                     <strong>Feedback you send</strong> (and an optional reply
@@ -547,8 +555,9 @@ export const PrivacyPage: React.FC = () => {
                     technically read your data.
                   </li>
                   <li>
-                    UUAIS admins see usage totals, audit records and feedback
-                    you send. The admin tools don&apos;t show conversations.
+                    UUAIS admins see usage totals, audit records, lesson ratings
+                    and feedback you send. The admin tools don&apos;t show
+                    conversations, apart from excerpts you choose to include.
                   </li>
                 </ul>
               </div>
@@ -563,11 +572,13 @@ export const PrivacyPage: React.FC = () => {
                     </strong>{' '}
                     receive your messages and lesson context to generate
                     answers. We only use providers with zero data retention:
-                    they don&apos;t store or train on your data. The default
-                    model&apos;s providers are in the USA, under the EU–US Data
-                    Privacy Framework or standard contractual clauses. An
-                    automated safety check reads your messages on a
-                    zero-retention model and keeps only category counts.
+                    they don&apos;t store or train on your data. Most are in the
+                    USA, under the EU–US Data Privacy Framework or standard
+                    contractual clauses. Some of the tutor setups we compare can
+                    also use providers in the UK, Canada or Israel, which the EU
+                    recognises as giving adequate protection. An automated
+                    safety check reads your messages on a zero-retention model
+                    and keeps only category counts.
                   </li>
                   <li>
                     <strong>Cloudflare</strong> provides DNS, encryption in

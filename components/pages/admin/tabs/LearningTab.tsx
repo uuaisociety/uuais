@@ -11,6 +11,9 @@ import LearningExperimentCard, {
   type ExperimentDraft,
   type ExperimentReport,
 } from './LearningExperimentCard';
+import LearningFeedbackCard, {
+  type LessonFeedback,
+} from './LearningFeedbackCard';
 import {
   auth,
   githubProvider,
@@ -327,6 +330,10 @@ const LearningTab: React.FC = () => {
     (path: string) => api<ExperimentReport>(path),
     [],
   );
+  const loadFeedback = useCallback(
+    (path: string) => api<LessonFeedback>(path),
+    [],
+  );
   const endExperiment = async () => {
     if (!policy?.experiment) return;
     try {
@@ -424,7 +431,8 @@ const LearningTab: React.FC = () => {
           <p className="mt-1 max-w-[62ch] text-sm text-muted-foreground">
             learn.uuais.com usage and AI settings. Figures are aggregate; groups
             smaller than {stats?.kAnonymity ?? 5} students are hidden. Nobody
-            here can read students&apos; conversations.
+            here can read students&apos; conversations, only what they choose to
+            share as feedback.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -621,6 +629,8 @@ const LearningTab: React.FC = () => {
           onStart={startExperiment}
         />
       )}
+
+      {policy && <LearningFeedbackCard load={loadFeedback} />}
 
       {policy && (
         <Card>
