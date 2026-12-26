@@ -556,8 +556,16 @@ export const PrivacyPage: React.FC = () => {
                   </li>
                   <li>
                     UUAIS admins see usage totals, audit records, lesson ratings
-                    and feedback you send. The admin tools don&apos;t show
-                    conversations, apart from excerpts you choose to include.
+                    and feedback you send. Lesson ratings show the month, never
+                    your name. The admin tools don&apos;t show conversations,
+                    apart from excerpts you choose to include.
+                  </li>
+                  <li>
+                    Superadmins can see your name, email, AI usage and cost, and
+                    which AI models you used over the last 30 days. We use this
+                    to manage costs, prevent misuse and help you. They can also
+                    reset your allowance or choose your tutor model. They
+                    can&apos;t see your conversations this way.
                   </li>
                 </ul>
               </div>

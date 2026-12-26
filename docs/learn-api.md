@@ -18,12 +18,16 @@ Used by the site header to show the "Learn" link under Projects. It answers `{ "
 ## Admin dashboard: Learning System tab (`/admin`, tab "Learning System")
 
 - **Reads:** usage statistics (active students per day, week and month; AI cost over time against the monthly budget; cache hits; error and allowance rates) and the current model policy.
+- **Students (super admins only, reading included):** each student's spend this week and over 30 days, the tutor models they used, a reset of the week's allowance and a choice of tutor.
+  - The gateway knows account IDs only. `GET /api/admin/learning/students` adds names and emails from Firebase on the server, and nothing is stored.
+  - Students on their own OpenRouter key are listed without figures.
+  - A reset gives the student a new key at their next message. The gateway logs resets and tutor changes.
 - **Writes (super admins only):** the tutor model and its reasoning effort, the background model, and the AI kill switch for everyone.
 - **Admin proxy:** the browser calls `/api/admin/learning/*`. That route checks the admin session, allows writes only for super admins, and forwards to the gateway's `/admin/api/*`.
   - It sends `LEARN_GATEWAY_TOKEN` **and** the admin's own Firebase ID token, which the gateway re-verifies (it checks the `admin` and `superAdmin` claims itself).
   - Only known paths, methods and query keys pass through.
-- **Student feedback:** `lesson-feedback` lists the thumbs students give after 5, 10, 20 and 40 questions in a session, and so on, with their optional comment and, if they ticked it, the last question and reply. Entries carry the model and the date, never a name or account ID.
-- **Privacy:** groups of fewer than 5 students are hidden by the gateway. Apart from excerpts a student chose to share, nothing in the dashboard can read students' conversations.
+- **Student feedback:** `lesson-feedback` lists the thumbs students give after 5, 10, 20 and 40 questions in a session, and so on, with their optional comment and, if they ticked it, the last question and reply. Entries carry the model and the month, never the day, a name or an account ID.
+- **Privacy:** groups of fewer than 5 students are hidden by the gateway, apart from the student list above. Apart from excerpts a student chose to share, nothing in the dashboard can read students' conversations.
 
 ## Account erasure
 

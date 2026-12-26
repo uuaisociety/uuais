@@ -8,6 +8,7 @@ import { Loader2, ThumbsDown, ThumbsUp } from 'lucide-react';
 
 type Entry = {
   id: number;
+  /** The month only (YYYY-MM), so a rating can't be matched to a student. */
   createdAt: string;
   model: string | null;
   value: 'up' | 'down';
@@ -96,7 +97,7 @@ export const LearningFeedbackCard: React.FC<{
           Students rate how the lesson is going after 5, 10, 20 and 40 questions
           in a session, and so on. Comments are optional, and the last question
           and reply appear only when the student chose to include them. Entries
-          carry no name
+          carry the month but no name
           {data ? ` and are deleted after ${data.retentionDays} days` : ''}.
         </p>
         {error && (
@@ -162,8 +163,7 @@ export const LearningFeedbackCard: React.FC<{
                       {entry.value === 'up' ? 'Good' : 'Not good'}
                     </span>
                     <span className="mono-meta text-muted-foreground">
-                      {entry.model ?? UNKNOWN} ·{' '}
-                      {new Date(entry.createdAt).toLocaleDateString('sv-SE')}
+                      {entry.model ?? UNKNOWN} · {entry.createdAt.slice(0, 7)}
                     </span>
                   </div>
                   {entry.note && (

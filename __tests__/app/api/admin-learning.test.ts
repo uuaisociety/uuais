@@ -170,6 +170,40 @@ describe('/api/admin/learning/*', () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
+  it("lets only super admins reset a student's week or choose their tutor", async () => {
+    const { GET, POST, PUT } =
+      await import('@/app/api/admin/learning/[...path]/route');
+    const reset = () =>
+      POST(
+        req('POST', 'students/abc/reset-usage'),
+        ctx('students/abc/reset-usage'),
+      );
+    const tutor = () =>
+      PUT(
+        req('PUT', 'students/abc/tutor', { tutor: 'luna' }),
+        ctx('students/abc/tutor'),
+      );
+    mockAuth.mockResolvedValue(admin(false));
+    expect([(await reset()).status, (await tutor()).status]).toEqual([
+      403, 403,
+    ]);
+    expect(mockFetch).not.toHaveBeenCalled();
+    mockAuth.mockResolvedValue(admin(true));
+    mockFetch.mockImplementation(async () => Response.json({ ok: true }));
+    expect([(await reset()).status, (await tutor()).status]).toEqual([
+      200, 200,
+    ]);
+    expect(mockFetch).toHaveBeenLastCalledWith('students/abc/tutor', {
+      method: 'PUT',
+      idToken: 'id-token',
+      body: '{"tutor":"luna"}',
+    });
+    expect(
+      (await GET(req('GET', 'students/abc/tutor'), ctx('students/abc/tutor')))
+        .status,
+    ).toBe(405);
+  });
+
   it('reports an unreachable gateway as 502', async () => {
     mockAuth.mockResolvedValue(admin(false));
     mockFetch.mockRejectedValueOnce(new Error('ECONNREFUSED'));

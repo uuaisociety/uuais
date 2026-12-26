@@ -20,6 +20,9 @@ import LearningExperimentCard, {
 import LearningFeedbackCard, {
   type LessonFeedback,
 } from './LearningFeedbackCard';
+import LearningStudentsCard, {
+  type StudentUsage,
+} from './LearningStudentsCard';
 import {
   auth,
   githubProvider,
@@ -354,6 +357,20 @@ const LearningTab: React.FC = () => {
     (path: string) => api<LessonFeedback>(path),
     [],
   );
+  const loadStudents = useCallback(() => api<StudentUsage>('students'), []);
+  const changeStudent = async (path: string, method: string, body?: object) => {
+    try {
+      await api(`students/${path}`, {
+        method,
+        body: body && JSON.stringify(body),
+      });
+      return true;
+    } catch (e) {
+      if (!(e instanceof ReauthRequired)) throw e;
+      failed(e, '');
+      return false;
+    }
+  };
   const endExperiment = async () => {
     if (!policy?.experiment) return;
     try {
@@ -449,10 +466,11 @@ const LearningTab: React.FC = () => {
             Learning System
           </h2>
           <p className="mt-1 max-w-[62ch] text-sm text-muted-foreground">
-            learn.uuais.com usage and AI settings. Figures are aggregate; groups
-            smaller than {stats?.kAnonymity ?? 5} students are hidden. Nobody
-            here can read students&apos; conversations, only what they choose to
-            share as feedback.
+            learn.uuais.com usage and AI settings. Figures are aggregate and
+            hide groups smaller than {stats?.kAnonymity ?? 5} students, except
+            the student list, which only super admins see. Nobody here can read
+            students&apos; conversations, only what they choose to share as
+            feedback.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -569,6 +587,16 @@ const LearningTab: React.FC = () => {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {isSuperAdmin && (
+        <LearningStudentsCard
+          load={loadStudents}
+          onReset={(uid) => changeStudent(`${uid}/reset-usage`, 'POST')}
+          onTutor={(uid, tutor) =>
+            changeStudent(`${uid}/tutor`, 'PUT', { tutor })
+          }
+        />
       )}
 
       {draft && (
