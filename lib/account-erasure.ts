@@ -5,6 +5,7 @@ import {
   deleteStorageFiles,
 } from '@/lib/server-registration-files';
 import { collectSubmissions } from '@/lib/account-erasure-submissions';
+import { eraseLearningData } from '@/lib/learn-gateway';
 
 /**
  * Erases a member's account: registrations (and attached PDFs, releasing any
@@ -22,6 +23,10 @@ export async function eraseAccount(uid: string): Promise<void> {
   // The consent record first: partners list and download only CVs that have
   // one, so a run that fails later never leaves the member shown to them.
   await adminDb.collection('cvs').doc(uid).delete();
+
+  // The Learning System next: if it is unreachable the erasure stops here and can
+  // be retried, rather than deleting the account while learning data remains.
+  await eraseLearningData(uid);
 
   const filePaths = new Set<string>();
 

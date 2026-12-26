@@ -9,6 +9,7 @@ let mappingIds: string[];
 const mockListStored = jest.fn();
 const mockDeleteFiles = jest.fn();
 const mockDeleteUser = jest.fn();
+const mockEraseLearning = jest.fn();
 
 const ref = (collection: string, id: string) => ({
   id,
@@ -25,6 +26,13 @@ const snap = (collection: string, r: Row) => ({
   get: (k: string) => r.data[k],
 });
 const rows = (name: string) => store[name] ?? [];
+
+jest.mock('@/lib/learn-gateway', () => ({
+  eraseLearningData: (...a: unknown[]) => {
+    calls.push('erase learning');
+    return mockEraseLearning(...a);
+  },
+}));
 
 jest.mock('@/lib/firebase-admin', () => ({
   adminAuth: { deleteUser: (...a: unknown[]) => mockDeleteUser(...a) },
@@ -101,11 +109,27 @@ describe('eraseAccount', () => {
     mockListStored.mockResolvedValue([]);
     mockDeleteFiles.mockResolvedValue(undefined);
     mockDeleteUser.mockResolvedValue(undefined);
+    mockEraseLearning.mockResolvedValue('erased');
   });
 
   it('deletes the CV consent record before anything else', async () => {
     await eraseAccount('u1');
     expect(calls[0]).toBe('delete cvs/u1');
+  });
+
+  it('erases Learning System data right after the consent record', async () => {
+    await eraseAccount('u1');
+    expect(calls.slice(0, 2)).toEqual(['delete cvs/u1', 'erase learning']);
+    expect(mockEraseLearning).toHaveBeenCalledWith('u1');
+  });
+
+  it('stops, leaving the account, when the Learning System cannot erase', async () => {
+    mockEraseLearning.mockRejectedValue(
+      new Error('Learning System erasure failed (502)'),
+    );
+    await expect(eraseAccount('u1')).rejects.toThrow('Learning System');
+    expect(mockDeleteUser).not.toHaveBeenCalled();
+    expect(calls).toEqual(['delete cvs/u1', 'erase learning']);
   });
 
   it('stops, leaving the account, when stored files cannot be listed', async () => {

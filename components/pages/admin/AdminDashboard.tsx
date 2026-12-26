@@ -15,6 +15,7 @@ import {
   ChevronRight,
   GraduationCap,
   Hash,
+  BookOpen,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/Card';
 import EventsTab from '@/components/pages/admin/tabs/EventsTab';
@@ -32,6 +33,7 @@ import JobsTab from '@/components/pages/admin/tabs/JobsTab';
 import AISettingsTab from '@/components/pages/admin/tabs/AISettingsTab';
 import BlogAISettingsTab from '@/components/pages/admin/tabs/BlogAISettingsTab';
 import GuessTab from '@/components/pages/admin/tabs/GuessTab';
+import LearningTab from '@/components/pages/admin/tabs/LearningTab';
 import { updatePageMeta } from '@/utils/seo';
 import { TabErrorBoundary } from '@/components/ui/TabErrorBoundary';
 import AdminStatusStrip from '@/components/pages/admin/AdminStatusStrip';
@@ -55,6 +57,7 @@ const ADMIN_TABS = [
   'programs',
   'jobs',
   'ai-settings',
+  'learning',
   'applications',
   'board-applications',
   'guess',
@@ -100,6 +103,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   { key: 'jobs', label: 'Jobs', icon: BriefcaseBusiness },
   { key: 'ai-settings', label: 'AI Settings', icon: Bot },
+  { key: 'learning', label: 'Learning System', icon: BookOpen },
   { key: 'applications', label: 'Applications', icon: Inbox },
   { key: 'guess', label: 'Guessing game', icon: Hash },
 ];
@@ -390,6 +394,11 @@ const AdminDashboard: React.FC = () => {
                   {activeTab === 'ai-settings' && (
                     <TabErrorBoundary name="AI Settings">
                       <AISettingsTab />
+                    </TabErrorBoundary>
+                  )}
+                  {activeTab === 'learning' && (
+                    <TabErrorBoundary name="Learning System">
+                      <LearningTab />
                     </TabErrorBoundary>
                   )}
                   {activeTab === 'applications' && (

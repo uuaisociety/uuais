@@ -8,6 +8,7 @@ import {
   OAuthProvider,
   signInWithPopup,
   linkWithPopup,
+  reauthenticateWithPopup,
   signOut,
   sendSignInLinkToEmail,
   isSignInWithEmailLink,
@@ -153,6 +154,14 @@ export const linkGithubToCurrentUser = async (user: User) => {
 export const linkMicrosoftToCurrentUser = async (user: User) => {
   const result = await linkWithPopup(user, microsoftProvider);
   return result.user;
+};
+
+// Fresh sign-in for actions that require a recent login.
+export const reauthenticateCurrentUser = async (
+  user: User,
+  provider: GoogleAuthProvider | GithubAuthProvider | OAuthProvider,
+) => {
+  await reauthenticateWithPopup(user, provider);
 };
 
 export const firebaseSignOut = async () => {
