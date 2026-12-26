@@ -82,6 +82,21 @@ describe('/api/admin/learning/*', () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
+  it('lets admins read lesson feedback by rating and model, and nothing else', async () => {
+    mockAuth.mockResolvedValue(admin(false));
+    const { GET, POST } =
+      await import('@/app/api/admin/learning/[...path]/route');
+    const path = 'lesson-feedback?limit=20&value=down&model=a%2Fb';
+    expect(
+      (await GET(req('GET', `${path}&uid=x`), ctx('lesson-feedback'))).status,
+    ).toBe(200);
+    expect(mockFetch.mock.calls[0][0]).toBe(path);
+    expect(
+      (await POST(req('POST', 'lesson-feedback', {}), ctx('lesson-feedback')))
+        .status,
+    ).toBe(405);
+  });
+
   it('lets admins read the tutor experiment report for a date range only', async () => {
     mockAuth.mockResolvedValue(admin(false));
     const { GET, POST } =
