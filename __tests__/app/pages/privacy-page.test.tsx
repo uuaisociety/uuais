@@ -48,5 +48,8 @@ describe('PrivacyPage', () => {
     );
     expect(section).toHaveTextContent('zero data retention');
     expect(section).toHaveTextContent('from our own usage records');
+    expect(section).toHaveTextContent(
+      'Superadmins can see your name, email, AI usage and cost',
+    );
   });
 });

@@ -12,7 +12,7 @@ const page = (ids: number[]): LessonFeedback => ({
   ],
   entries: ids.map((id) => ({
     id,
-    createdAt: '2026-12-26T10:00:00Z',
+    createdAt: '2026-12',
     model: 'a/one',
     value: id % 2 ? 'down' : 'up',
     note: id === 1 ? 'Too fast' : null,
@@ -26,6 +26,7 @@ describe('LearningFeedbackCard', () => {
     expect(await screen.findByText('75%')).toBeInTheDocument();
     expect(screen.getByText('Unknown model')).toBeInTheDocument();
     expect(screen.getByText('Too fast')).toBeInTheDocument();
+    expect(screen.getAllByText('a/one · 2026-12')).toHaveLength(2);
     expect(screen.getByText('Q?')).toBeInTheDocument();
     expect(screen.queryByText('Show more')).toBeNull();
   });

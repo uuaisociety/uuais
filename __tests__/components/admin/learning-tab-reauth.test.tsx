@@ -58,6 +58,13 @@ const replies: Record<string, unknown> = {
     range: { from: '2026-12-01', to: '2026-12-26' },
   },
   'lesson-feedback': { retentionDays: 180, models: [], entries: [] },
+  students: {
+    weekStart: '2026-12-21T00:00:00.000Z',
+    days: 30,
+    drawing: true,
+    tutors: [],
+    students: [],
+  },
 };
 
 describe('LearningTab', () => {

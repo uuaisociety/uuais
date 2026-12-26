@@ -10,7 +10,8 @@ export const runtime = 'nodejs';
 
 /**
  * /api/admin/learning/* -> Learning System gateway /admin/api/*.
- * Admins read; only superadmins change policy, the kill switch, terms or quotas.
+ * Admins read; only superadmins change policy, the kill switch, terms, quotas or a
+ * student's tutor and allowance. The student list has its own route, which adds names.
  * The gateway re-verifies the forwarded ID token and claims, so this route alone
  * cannot grant access.
  */
@@ -22,6 +23,11 @@ const ROUTES: { pattern: RegExp; methods: string[] }[] = [
     pattern: /^students\/[A-Za-z0-9_-]{1,128}\/quota$/,
     methods: ['GET', 'PUT', 'DELETE'],
   },
+  {
+    pattern: /^students\/[A-Za-z0-9_-]{1,128}\/reset-usage$/,
+    methods: ['POST'],
+  },
+  { pattern: /^students\/[A-Za-z0-9_-]{1,128}\/tutor$/, methods: ['PUT'] },
   { pattern: /^stats$/, methods: ['GET'] },
   { pattern: /^experiment$/, methods: ['GET'] },
   { pattern: /^feedback$/, methods: ['GET'] },
