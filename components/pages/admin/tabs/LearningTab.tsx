@@ -1,6 +1,12 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -193,13 +199,27 @@ const LearningTab: React.FC = () => {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [needsReauth, setNeedsReauth] = useState(false);
+  const [refusals, setRefusals] = useState(0);
+  const reauthPrompt = useRef<HTMLDivElement>(null);
   const [terms, setTerms] = useState('');
   const [termsMessage, setTermsMessage] = useState<string | null>(null);
 
   const failed = (e: unknown, fallback: string) => {
-    if (e instanceof ReauthRequired) setNeedsReauth(true);
-    else setError(e instanceof Error ? e.message : fallback);
+    if (e instanceof ReauthRequired) {
+      setNeedsReauth(true);
+      setRefusals((n) => n + 1);
+    } else setError(e instanceof Error ? e.message : fallback);
   };
+
+  // The prompt sits at the top of a long tab, so bring it to whoever pressed a
+  // button further down, on every refused attempt.
+  useEffect(() => {
+    if (refusals)
+      reauthPrompt.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+  }, [refusals]);
 
   const reauth = async () => {
     const user = auth.currentUser;
@@ -468,6 +488,7 @@ const LearningTab: React.FC = () => {
       )}
       {needsReauth && (
         <div
+          ref={reauthPrompt}
           role="alert"
           className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/40 px-3 py-2 text-sm text-foreground"
         >

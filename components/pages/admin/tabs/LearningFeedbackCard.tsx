@@ -93,9 +93,10 @@ export const LearningFeedbackCard: React.FC<{
           </div>
         </div>
         <p className="max-w-[70ch] text-sm text-muted-foreground">
-          Every fifth question, students rate how the lesson is going. Comments
-          are optional, and the last question and reply appear only when the
-          student chose to include them. Entries carry no name
+          Students rate how the lesson is going after 5, 10, 20 and 40 questions
+          in a session, and so on. Comments are optional, and the last question
+          and reply appear only when the student chose to include them. Entries
+          carry no name
           {data ? ` and are deleted after ${data.retentionDays} days` : ''}.
         </p>
         {error && (
