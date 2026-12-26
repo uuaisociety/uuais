@@ -25,11 +25,20 @@ const ROUTES: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^stats$/, methods: ['GET'] },
   { pattern: /^experiment$/, methods: ['GET'] },
   { pattern: /^feedback$/, methods: ['GET'] },
+  { pattern: /^lesson-feedback$/, methods: ['GET'] },
   { pattern: /^audit$/, methods: ['GET'] },
   { pattern: /^health$/, methods: ['GET'] },
 ];
 const WRITES = new Set(['PUT', 'POST', 'DELETE']);
-const QUERY_KEYS = new Set(['granularity', 'from', 'to', 'limit', 'before']);
+const QUERY_KEYS = new Set([
+  'granularity',
+  'from',
+  'to',
+  'limit',
+  'before',
+  'value',
+  'model',
+]);
 const MAX_BODY = 64 * 1024;
 
 async function handle(

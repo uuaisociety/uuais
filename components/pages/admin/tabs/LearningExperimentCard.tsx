@@ -31,16 +31,32 @@ export type ExperimentReport = {
 type Format = 'count' | 'pct' | 'mean' | 'usd' | 'ms';
 /** Rows shown per arm, in reading order. Keys are the gateway's metric names. */
 const ROWS: { key: string; label: string; format: Format; hint?: string }[] = [
-  { key: 'assignedStudents', label: 'Students assigned', format: 'count' },
-  { key: 'activeStudents', label: 'Students active', format: 'count' },
   {
-    key: 'thumbsUpRatePerStudent',
-    label: 'Thumbs up, per student',
+    key: 'assignedSessions',
+    label: 'Sessions given this setup',
+    format: 'count',
+  },
+  {
+    key: 'assignedStudents',
+    label: 'Students with such a session',
+    format: 'count',
+  },
+  {
+    key: 'lessonUpRatePerStudent',
+    label: 'Lesson rated good, per student',
     format: 'pct',
     hint: 'Primary measure',
   },
-  { key: 'thumbsUpRate', label: 'Thumbs up, per rated item', format: 'pct' },
-  { key: 'sessionRatingMean', label: 'Session rating (1–5)', format: 'mean' },
+  {
+    key: 'lessonUpRate',
+    label: 'Lesson rated good, all ratings',
+    format: 'pct',
+  },
+  {
+    key: 'quizCorrectRate',
+    label: 'Quizzes answered correctly',
+    format: 'pct',
+  },
   { key: 'dontKnowRate', label: '“Don\u2019t know” on quizzes', format: 'pct' },
   {
     key: 'noteIsQuestionRate',
@@ -48,25 +64,16 @@ const ROWS: { key: string; label: string; format: Format; hint?: string }[] = [
     format: 'pct',
   },
   {
-    key: 'quizzesPerStudentWeek',
-    label: 'Quizzes per student-week',
-    format: 'mean',
-  },
-  {
-    key: 'tutorTurnsPerStudentWeek',
-    label: 'Tutor turns per student-week',
-    format: 'mean',
+    key: 'thumbsUpRatePerStudent',
+    label: 'Thumbs up on replies and quizzes, per student',
+    format: 'pct',
   },
   {
     key: 'tutorTurnsPerSession',
     label: 'Tutor turns per session',
     format: 'mean',
   },
-  {
-    key: 'sessionsPerStudentWeek',
-    label: 'Sessions per student-week',
-    format: 'mean',
-  },
+  { key: 'quizzesPerSession', label: 'Quizzes per session', format: 'mean' },
   {
     key: 'sideQuestionsPerSession',
     label: 'Side questions per session',
@@ -77,18 +84,16 @@ const ROWS: { key: string; label: string; format: Format; hint?: string }[] = [
     label: 'Sessions that advance the plan',
     format: 'pct',
   },
-  { key: 'returnRate', label: 'Came back to a session', format: 'pct' },
-  { key: 'twoWeekRetention', label: 'Active in week 3', format: 'pct' },
   {
-    key: 'allowanceExhaustedRate',
-    label: 'Used up the weekly allowance',
+    key: 'returnRate',
+    label: 'Sessions reopened on a later day',
     format: 'pct',
-    hint: 'Guard: higher means costlier or wordier',
   },
   {
-    key: 'medianWeeklyAllowanceShare',
-    label: 'Weekly allowance used (median)',
-    format: 'pct',
+    key: 'costPerSessionUsd',
+    label: 'Cost per session',
+    format: 'usd',
+    hint: 'Tutor replies only; the shared planner is left out',
   },
   { key: 'costPerTurnUsd', label: 'Cost per tutor turn', format: 'usd' },
   { key: 'latencyP50Ms', label: 'Response time (median)', format: 'ms' },
@@ -123,7 +128,7 @@ export type ExperimentDraft = {
   roles: ('tutor' | 'side')[];
   arms: { key: string; id: string; effort: Effort; weight: number }[];
 };
-/** The arms the owner approved on 2026-12-23 (ops/docs/plan-ab-test.md). */
+/** The arms the owner approved on 2026-12-26 (ops/docs/plan-ab-test.md). */
 const APPROVED: ExperimentDraft = {
   id: `tutor-${new Date().toISOString().slice(0, 7)}`,
   active: true,
@@ -132,6 +137,13 @@ const APPROVED: ExperimentDraft = {
     { key: 'a', id: 'tencent/hy4-flash', effort: 'medium', weight: 1 },
     { key: 'b', id: 'openai/gpt-6-luna', effort: 'high', weight: 1 },
     { key: 'c', id: 'anthropic/claude-haiku-5.5', effort: 'high', weight: 1 },
+    {
+      key: 'd',
+      id: 'deepseek/deepseek-v4.1-flash-1214',
+      effort: 'high',
+      weight: 1,
+    },
+    { key: 'e', id: 'tencent/hy4.1-flash', effort: 'high', weight: 1 },
   ],
 };
 const EFFORTS: Effort[] = ['minimal', 'low', 'medium', 'high'];
@@ -160,7 +172,7 @@ const StartForm: React.FC<{
       .join('\n');
     if (
       !window.confirm(
-        `Start experiment ${draft.id}?\n\n${lines}\n\nStudents on the UUAIS key are assigned an arm at random on their next tutor turn and keep it. The side helper follows the arm${draft.roles.includes('side') ? '' : ' (off)'}. Arm models are added to the allowed models.`,
+        `Start experiment ${draft.id}?\n\n${lines}\n\nEvery new study session on the UUAIS key gets an arm at random and keeps it. Sessions already under way are left alone. The side helper follows the arm${draft.roles.includes('side') ? '' : ' (off)'}. Arm models are added to the allowed models.`,
       )
     )
       return;
@@ -266,7 +278,7 @@ export const LearningExperimentCard: React.FC<{
     if (!exp) return;
     if (
       !window.confirm(
-        `End experiment ${exp.id}? Every student goes back to the tutor model set under Models on their next turn.`,
+        `End experiment ${exp.id}? Every session goes back to the tutor model set under Models on its next turn.`,
       )
     )
       return;
@@ -305,10 +317,11 @@ export const LearningExperimentCard: React.FC<{
           </div>
         </div>
         <p className="text-sm text-muted-foreground">
-          Students are assigned a tutor setup at random and never see which one.
-          Figures are per arm only; anything covering fewer than {k} students
-          shows as &lt;{k}, and figures that can&apos;t be rebuilt from daily
-          totals show as n/a.
+          Every new study session gets a tutor setup at random, and students
+          never see which one. The same model writes every lesson plan. Figures
+          are per arm only; anything covering fewer than {k} students shows as
+          &lt;{k}, and figures that can&apos;t be rebuilt from daily totals show
+          as n/a.
         </p>
         {error && (
           <p role="alert" className="text-sm text-foreground">
