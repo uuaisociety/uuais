@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { Menu, X, ChevronDown } from 'lucide-react';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useAdmin } from '@/hooks/useAdmin';
+import { useLearnAccess } from '@/hooks/useLearnAccess';
 import { useEffect, useState, useRef, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/Button';
 import { loginUrl } from '@/lib/login-redirect';
@@ -33,6 +34,7 @@ const communityLinks = [
 // the board until then.
 const projectLinks = [
   { href: '/projects', label: 'All projects' },
+  { href: 'https://learn.uuais.com', label: 'Learn', learnOnly: true },
   { href: '/programs', label: 'Programme map', badge: 'Beta' },
   { href: '/explore', label: 'Course navigator', adminOnly: true },
   { href: '/my-courses', label: 'My favourites', adminOnly: true },
@@ -56,9 +58,14 @@ export const Header: React.FC = () => {
   const communityRef = useRef<HTMLDivElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const mobileButtonRef = useRef<HTMLButtonElement>(null);
-  const { user, isAdmin, cached, logout } = useAdmin();
+  const { user, isAdmin, cached, profile, logout } = useAdmin();
+  // Only finished members can have access, so nobody else asks the server.
+  const hasLearnAccess = useLearnAccess(
+    profile?.isMember && profile.privacyAcceptedAt ? user?.uid : undefined,
+  );
   const visibleProjectLinks = projectLinks.filter(
-    (link) => !link.adminOnly || isAdmin,
+    (link) =>
+      (!link.adminOnly || isAdmin) && (!link.learnOnly || hasLearnAccess),
   );
 
   // Close the menus on navigation rather than letting them hang over the new page.

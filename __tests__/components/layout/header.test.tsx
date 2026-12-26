@@ -22,6 +22,11 @@ jest.mock('@/lib/firestore/useGuessContest', () => ({
   useGuessContest: () => mockUseGuessContest(),
 }));
 
+const mockUseLearnAccess = jest.fn();
+jest.mock('@/hooks/useLearnAccess', () => ({
+  useLearnAccess: (uid?: string) => mockUseLearnAccess(uid),
+}));
+
 const g = global as { __mockPathname?: string };
 
 function mockAdminState(overrides: Record<string, unknown> = {}) {
@@ -43,6 +48,7 @@ describe('Header', () => {
   beforeEach(() => {
     g.__mockPathname = '/events';
     mockAdminState();
+    mockUseLearnAccess.mockReturnValue(false);
     global.__setAppState?.(null);
     mockUseOpenCampaigns.mockReturnValue({ campaigns: [], loaded: false });
     mockUseGuessContest.mockReturnValue({ contest: null, loaded: false });
@@ -630,5 +636,46 @@ describe('the unreleased course navigator', () => {
 
     expect(hrefs()).toContain('/explore');
     expect(hrefs()).toContain('/my-courses');
+  });
+});
+
+describe('the Learning System link', () => {
+  const finished = { isMember: true, privacyAcceptedAt: '2026-12-01' };
+  beforeEach(() => mockUseLearnAccess.mockReset().mockReturnValue(false));
+
+  it('goes straight to learn.uuais.com for accounts with access', () => {
+    mockUseLearnAccess.mockReturnValue(true);
+    mockAdminState({ user: { uid: 'u1' }, profile: finished });
+    render(<Header />);
+    fireEvent.click(screen.getAllByText('Projects')[0]);
+
+    const links = screen.getAllByRole('link', { name: 'Learn' });
+    expect(links.length).toBe(2); // desktop dropdown and mobile menu
+    links.forEach((link) => {
+      expect(link).toHaveAttribute('href', 'https://learn.uuais.com');
+      expect(link).not.toHaveAttribute('target');
+    });
+    expect(mockUseLearnAccess).toHaveBeenLastCalledWith('u1');
+  });
+
+  it('stays hidden without access, for admins too', () => {
+    mockAdminState({ user: { uid: 'u1' }, profile: finished, isAdmin: true });
+    render(<Header />);
+    fireEvent.click(screen.getAllByText('Projects')[0]);
+    expect(screen.queryByText('Learn')).not.toBeInTheDocument();
+  });
+
+  it('asks only for finished members', () => {
+    for (const profile of [
+      null,
+      { isMember: true },
+      { ...finished, isMember: false },
+    ]) {
+      mockAdminState({ user: { uid: 'u1' }, profile });
+      render(<Header />).unmount();
+    }
+    mockUseLearnAccess.mock.calls.forEach(([uid]) =>
+      expect(uid).toBeUndefined(),
+    );
   });
 });

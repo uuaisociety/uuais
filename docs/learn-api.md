@@ -11,7 +11,9 @@ The UUAIS Learning System gateway calls www server-to-server. The token is share
   - **Closed pilot:** the account also needs a verified `@uuais.com` email or the `learnBeta` custom claim. Both are read from Firebase Auth on every check, so granting takes effect at the next sign-in. Revoking ends a signed-in student's sessions at the gateway's next re-check, within 24 hours, and blocks them at their next sign-in. Without either, a member gets `reason: "pilot"`, and the gateway shows a closed-pilot message instead of "Join UUAIS". Set `LEARN_OPEN_TO_MEMBERS=1` to open the system to every member.
   - **Granting access:** `npm run set:learn-beta -- <email> [<email> ...] true`, or `false` to revoke. `--file <path>` reads one email per line. It uses the same credentials as `set:admin`.
 
-## Environment
+## `GET /api/learn/access`
+
+Used by the site header to show the "Learn" link under Projects. It answers `{ "access": true | false }` for the signed-in account, by the same rule as the eligibility route (`lib/learn-access.ts`). It only decides what the menu shows; the gateway checks access itself.
 
 ## Admin dashboard: Learning System tab (`/admin`, tab "Learning System")
 
