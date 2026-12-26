@@ -8,10 +8,12 @@ The UUAIS Learning System gateway calls www server-to-server. The token is share
 - **Body:** `{ "uid": "<firebase uid>" }`. The gateway has already verified the member's Firebase ID token.
 - **Response:** `{ "eligible": true, "displayName": "Ada" }`, `{ "eligible": false }`, or `{ "eligible": false, "reason": "pilot" }`. Nothing else from the profile is returned.
   - Eligible means `users/{uid}.isMember === true` and a non-empty `privacyAcceptedAt`.
-  - **Closed pilot:** the account also needs the `learnBeta` custom claim. It's read from Firebase Auth on every check, so granting takes effect at the next sign-in. Revoking ends a signed-in student's sessions at the gateway's next re-check, within 24 hours, and blocks them at their next sign-in. Without it a member gets `reason: "pilot"`, and the gateway shows a closed-pilot message instead of "Join UUAIS". Set `LEARN_OPEN_TO_MEMBERS=1` to open the system to every member.
+  - **Closed pilot:** the account also needs a verified `@uuais.com` email or the `learnBeta` custom claim. Both are read from Firebase Auth on every check, so granting takes effect at the next sign-in. Revoking ends a signed-in student's sessions at the gateway's next re-check, within 24 hours, and blocks them at their next sign-in. Without either, a member gets `reason: "pilot"`, and the gateway shows a closed-pilot message instead of "Join UUAIS". Set `LEARN_OPEN_TO_MEMBERS=1` to open the system to every member.
   - **Granting access:** `npm run set:learn-beta -- <email> [<email> ...] true`, or `false` to revoke. `--file <path>` reads one email per line. It uses the same credentials as `set:admin`.
 
-## Environment
+## `GET /api/learn/access`
+
+Used by the site header to show the "Learn" link under Projects. It answers `{ "access": true | false }` for the signed-in account, by the same rule as the eligibility route (`lib/learn-access.ts`). It only decides what the menu shows; the gateway checks access itself.
 
 ## Admin dashboard: Learning System tab (`/admin`, tab "Learning System")
 
@@ -34,4 +36,4 @@ The UUAIS Learning System gateway calls www server-to-server. The token is share
 
 - `LEARN_GATEWAY_URL`: the gateway's public URL, e.g. `https://learn.uuais.com`. When unset, learning-data erasure and the dashboard are disabled.
 - `LEARN_GATEWAY_TOKEN`: the shared service token. The gateway holds the same value as `WWW_SERVICE_TOKEN`.
-- `LEARN_OPEN_TO_MEMBERS`: unset during the closed pilot, so only `learnBeta` accounts get in. Set it to `1` to admit every eligible member.
+- `LEARN_OPEN_TO_MEMBERS`: unset during the closed pilot, so only verified `@uuais.com` accounts and `learnBeta` accounts get in. Set it to `1` to admit every eligible member.

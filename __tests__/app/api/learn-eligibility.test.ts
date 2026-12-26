@@ -101,7 +101,7 @@ describe('POST /api/learn/eligibility', () => {
     delete process.env.LEARN_OPEN_TO_MEMBERS;
   });
 
-  it('admits only learnBeta accounts during the closed pilot', async () => {
+  it('admits only learnBeta and verified @uuais.com accounts during the closed pilot', async () => {
     const { POST } = await import('@/app/api/learn/eligibility/route');
     delete process.env.LEARN_OPEN_TO_MEMBERS;
     const member = user({
@@ -131,6 +131,28 @@ describe('POST /api/learn/eligibility', () => {
         eligible: false,
         reason: 'pilot',
       });
+    }
+
+    // A verified @uuais.com address needs no claim; anything short of that does.
+    for (const [email, emailVerified, admitted] of [
+      ['ada@uuais.com', true, true],
+      ['Ada@UUAIS.com', true, true],
+      ['ada@uuais.com', false, false],
+      ['ada@uuais.com', undefined, false],
+      ['ada@notuuais.com', true, false],
+      ['ada@uuais.com.example.org', true, false],
+      ['ada@sub.uuais.com', true, false],
+      ['ada@uuais.com@example.org', true, false],
+      ['ada@uuaisxcom', true, false],
+      [undefined, true, false],
+    ] as const) {
+      mockGet.mockResolvedValueOnce(member);
+      mockGetUser.mockResolvedValueOnce({ email, emailVerified });
+      expect(await (await POST(post({ uid: 'abc' }))).json()).toEqual(
+        admitted
+          ? { eligible: true, displayName: 'Ada' }
+          : { eligible: false, reason: 'pilot' },
+      );
     }
 
     // A non-member never reaches the claim lookup and gets no reason.

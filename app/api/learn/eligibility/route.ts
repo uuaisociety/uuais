@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { checkWindow } from '@/lib/rate-limit-in-memory';
 import { hasBearerToken } from '@/lib/bearer-auth';
 import { clientIp } from '@/lib/client-ip';
+import { learnAccess } from '@/lib/learn-access';
 
 export const runtime = 'nodejs';
 
@@ -11,13 +11,10 @@ export const runtime = 'nodejs';
  * POST /api/learn/eligibility  { uid }  ->  { eligible, displayName? } | { eligible: false, reason? }
  *
  * Called server-to-server by the UUAIS Learning System gateway (learn.uuais.com)
- * after it has verified the member's Firebase ID token itself. Eligible means a
- * finished membership: isMember and privacy accepted. During the closed pilot the
- * account also needs the learnBeta custom claim (tools/setLearnBetaClaim.ts), read
- * from Auth on every check so granting or revoking it applies at once; otherwise the
- * answer is { eligible: false, reason: 'pilot' }. LEARN_OPEN_TO_MEMBERS=1 ends the
- * pilot. Only booleans, the reason and a name leave this route, so a leaked token
- * reveals no profiles. Bearer token from LEARN_GATEWAY_TOKEN; fail-closed when unset.
+ * after it has verified the member's Firebase ID token itself. The rule is in
+ * lib/learn-access.ts. Only booleans, the reason and a name leave this route, so a
+ * leaked token reveals no profiles. Bearer token from LEARN_GATEWAY_TOKEN;
+ * fail-closed when unset.
  * See docs/learn-api.md.
  */
 
@@ -63,40 +60,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const snap = await adminDb.collection('users').doc(uid).get();
-    if (!snap.exists)
-      return NextResponse.json({ eligible: false }, { headers: NO_STORE });
-    const user = snap.data() as {
-      isMember?: unknown;
-      privacyAcceptedAt?: unknown;
-      displayName?: unknown;
-      name?: unknown;
-    };
-    const eligible =
-      user.isMember === true &&
-      typeof user.privacyAcceptedAt === 'string' &&
-      user.privacyAcceptedAt !== '';
-    const name =
-      typeof user.displayName === 'string'
-        ? user.displayName
-        : typeof user.name === 'string'
-          ? user.name
-          : undefined;
-    if (eligible && process.env.LEARN_OPEN_TO_MEMBERS !== '1') {
-      const { customClaims } = await adminAuth.getUser(uid);
-      if (customClaims?.learnBeta !== true) {
-        return NextResponse.json(
-          { eligible: false, reason: 'pilot' },
-          { headers: NO_STORE },
-        );
-      }
-    }
-    return NextResponse.json(
-      eligible
-        ? { eligible, ...(name ? { displayName: name.slice(0, 80) } : {}) }
-        : { eligible },
-      { headers: NO_STORE },
-    );
+    return NextResponse.json(await learnAccess(uid), { headers: NO_STORE });
   } catch (error) {
     console.error('[learn-eligibility] lookup failed', error);
     return NextResponse.json(
