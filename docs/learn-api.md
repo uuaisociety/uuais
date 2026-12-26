@@ -22,7 +22,7 @@ Used by the site header to show the "Learn" link under Projects. It answers `{ "
 - **Admin proxy:** the browser calls `/api/admin/learning/*`. That route checks the admin session, allows writes only for super admins, and forwards to the gateway's `/admin/api/*`.
   - It sends `LEARN_GATEWAY_TOKEN` **and** the admin's own Firebase ID token, which the gateway re-verifies (it checks the `admin` and `superAdmin` claims itself).
   - Only known paths, methods and query keys pass through.
-- **Student feedback:** `lesson-feedback` lists the thumbs students give every fifth question, with their optional comment and, if they ticked it, the last question and reply. Entries carry the model and the date, never a name or account ID.
+- **Student feedback:** `lesson-feedback` lists the thumbs students give after 5, 10, 20 and 40 questions in a session, and so on, with their optional comment and, if they ticked it, the last question and reply. Entries carry the model and the date, never a name or account ID.
 - **Privacy:** groups of fewer than 5 students are hidden by the gateway. Apart from excerpts a student chose to share, nothing in the dashboard can read students' conversations.
 
 ## Account erasure
