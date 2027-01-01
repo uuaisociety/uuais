@@ -23,7 +23,7 @@ export const PrivacyPage: React.FC = () => {
             collect, use, and protect your information.
           </p>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-            Last updated: December 26, 2026
+            Last updated: January 1, 2027
           </p>
         </div>
 
@@ -509,9 +509,10 @@ export const PrivacyPage: React.FC = () => {
                     <strong>Usage records</strong> (pseudonymous IDs, token
                     counts, cost, timings, safety-category counts): 30 days in
                     detail, 13 months as daily totals. They also include your
-                    thumbs and reason buttons, counts of quiz outcomes and side
-                    questions, and which tutor setup each session was given.
-                    Server logs contain no messages and are kept for 30 days.
+                    thumbs and reason buttons, counts of question types, quiz
+                    outcomes and side questions, and which tutor setup each
+                    session was given. Server logs contain no messages and are
+                    kept for 30 days.
                   </li>
                   <li>
                     <strong>Security audit records:</strong> 395 days.

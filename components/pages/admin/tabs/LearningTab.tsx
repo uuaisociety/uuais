@@ -20,6 +20,9 @@ import LearningExperimentCard, {
 import LearningFeedbackCard, {
   type LessonFeedback,
 } from './LearningFeedbackCard';
+import LearningQuestionsCard, {
+  type QuestionCount,
+} from './LearningQuestionsCard';
 import LearningStudentsCard, {
   type StudentUsage,
 } from './LearningStudentsCard';
@@ -96,6 +99,8 @@ type Stats = {
     calls: number | null;
     tutorCalls: number | null;
     chatsWithAiCalls: number | null;
+    /** Missing from gateways older than the count. */
+    questions?: QuestionCount[] | null;
   } | null;
 };
 
@@ -587,6 +592,13 @@ const LearningTab: React.FC = () => {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {stats?.usage?.questions && (
+        <LearningQuestionsCard
+          questions={stats.usage.questions}
+          kAnonymity={stats.kAnonymity}
+        />
       )}
 
       {isSuperAdmin && (
